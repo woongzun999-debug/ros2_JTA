@@ -1,0 +1,24 @@
+[Unit]
+Description=JTA Bot Telegram Remote Bridge Daemon on Pi 5
+After=network-online.target jta-web-monitor.service
+Wants=network-online.target jta-web-monitor.service
+
+[Service]
+Type=simple
+User=<PI_USER>
+Group=<PI_USER>
+WorkingDirectory=~
+Environment=HOME=~
+Environment=USER=<PI_USER>
+Environment=JTA_TG_ENV_FILE=~/.config/jta_telegram.env
+EnvironmentFile=~/.config/jta_telegram.env
+ExecStartPre=-/usr/bin/pkill -f "^python3 ~/jta_telegram_bot\.py"
+ExecStart=/usr/bin/python3 ~/jta_telegram_bot.py
+ExecStopPost=-/usr/bin/pkill -f "^python3 ~/jta_telegram_bot\.py"
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

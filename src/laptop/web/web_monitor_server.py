@@ -155,6 +155,8 @@ class GlobalState:
         "ts": 0.0,
     }
     latest_floor_obstacles = {
+        "enabled": False,
+        "sensitivity": 0,
         "image_size": [640, 480],
         "roi_top_ratio": 0.60,
         "confirmed_beams": 0,
@@ -285,6 +287,25 @@ class WebHandler(BaseHTTPRequestHandler):
 
         elif self.path == '/tailwind.js':
             self._serve_static_file('tailwind.js', 'application/javascript; charset=utf-8')
+            return
+
+        elif self.path.startswith('/api/snapshot'):
+            with GlobalState.latest_jpeg_lock:
+                frame_bytes = GlobalState.latest_jpeg_bytes
+            if frame_bytes is None:
+                self.send_response(503)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "message": "카메라 프레임 대기 중"}, ensure_ascii=False).encode('utf-8'))
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/jpeg')
+            self.send_header('Content-Length', str(len(frame_bytes)))
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.end_headers()
+            self.wfile.write(frame_bytes)
             return
 
         elif self.path.startswith('/api/map/state'):
@@ -440,6 +461,8 @@ class WebHandler(BaseHTTPRequestHandler):
                     },
                     "floor_obstacles": {
                         "active": flr_fresh,
+                        "enabled": bool(flr.get("enabled", False)) if flr_fresh else False,
+                        "sensitivity": int(flr.get("sensitivity", 0)) if flr_fresh else int(flr.get("sensitivity", 0)),
                         "roi_top_ratio": flr["roi_top_ratio"] if flr_fresh else 0.60,
                         "confirmed_beams": flr["confirmed_beams"] if flr_fresh else 0,
                         "min_dist": flr["min_dist"] if flr_fresh else None,
@@ -580,7 +603,24 @@ class WebHandler(BaseHTTPRequestHandler):
             }, ensure_ascii=False).encode('utf-8'))
             return
 
-        elif self.path == '/api/nav_cancel':
+        elif self.path == '/api/nav_dock':
+            success = False
+            msg = "ROS node not available"
+            if GlobalState.ros_node_ref is not None:
+                success, msg = GlobalState.ros_node_ref.send_dock_goal()
+
+            self.send_response(200 if success else 400)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            with GlobalState.telemetry_lock:
+                patrol_status = GlobalState.telemetry.get('patrol_status', 'IDLE')
+            self.wfile.write(json.dumps({
+                "success": success,
+                "message": msg,
+                "patrol_status": patrol_status,
+            }, ensure_ascii=False).encode('utf-8'))
+            return
             success = False
             msg = "ROS node not available"
             if GlobalState.ros_node_ref is not None:
@@ -604,6 +644,25 @@ class WebHandler(BaseHTTPRequestHandler):
             msg = "ROS node not available"
             if GlobalState.ros_node_ref is not None:
                 success, msg = GlobalState.ros_node_ref.emergency_stop()
+
+            self.send_response(200 if success else 500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            with GlobalState.telemetry_lock:
+                patrol_status = GlobalState.telemetry.get('patrol_status', 'IDLE')
+            self.wfile.write(json.dumps({
+                "success": success,
+                "message": msg,
+                "patrol_status": patrol_status,
+            }, ensure_ascii=False).encode('utf-8'))
+            return
+
+        elif self.path == '/api/nav_cancel':
+            success = False
+            msg = "ROS node not available"
+            if GlobalState.ros_node_ref is not None:
+                success, msg = GlobalState.ros_node_ref.cancel_all_navigation()
 
             self.send_response(200 if success else 500)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -827,6 +886,28 @@ class WebHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"success": success, "message": msg}, ensure_ascii=False).encode('utf-8'))
             return
 
+        elif self.path == '/api/tts/say':
+            content_length = int(self.headers.get('Content-Length', 0))
+            text = ""
+            if content_length > 0:
+                try:
+                    payload = json.loads(self.rfile.read(content_length).decode('utf-8'))
+                    text = str(payload.get('text', '')).strip()
+                except Exception:
+                    pass
+            success = False
+            msg = "ROS node not available"
+            if not text:
+                msg = "발화할 텍스트를 입력해 주세요."
+            elif GlobalState.ros_node_ref is not None:
+                success, msg = GlobalState.ros_node_ref.speak_tts(text)
+            self.send_response(200 if success else 400)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": success, "message": msg}, ensure_ascii=False).encode('utf-8'))
+            return
+
         elif self.path == '/api/sound/volume':
             content_length = int(self.headers.get('Content-Length', 0))
             vol = 85
@@ -845,6 +926,31 @@ class WebHandler(BaseHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(json.dumps({"success": success, "volume": vol, "message": msg}, ensure_ascii=False).encode('utf-8'))
+            return
+
+        elif self.path == '/api/floor/config':
+            content_length = int(self.headers.get('Content-Length', 0))
+            sens = 0
+            if content_length > 0:
+                try:
+                    payload = json.loads(self.rfile.read(content_length).decode('utf-8'))
+                    sens = max(0, min(100, int(payload.get('sensitivity', 0))))
+                except Exception:
+                    sens = 0
+            success = False
+            msg = "ROS node not available"
+            if GlobalState.ros_node_ref is not None:
+                success, msg = GlobalState.ros_node_ref.set_floor_sensitivity(sens)
+            self.send_response(200 if success else 500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": success,
+                "enabled": sens > 0,
+                "sensitivity": sens,
+                "message": msg,
+            }, ensure_ascii=False).encode('utf-8'))
             return
 
         elif self.path == '/api/nav_mode':
@@ -1046,6 +1152,9 @@ class WebMonitorNode(Node):
             10
         )
 
+        # 바닥 장애물 감지 실시간 감도 설정 발행자 (/vision/floor_config)
+        self.pub_floor_config = self.create_publisher(String, '/vision/floor_config', 10)
+
         # 2D 실시간 맵(/map, /amcl_pose, /plan) 구독
         qos_map = QoSProfile(
             depth=1,
@@ -1090,6 +1199,21 @@ class WebMonitorNode(Node):
         msg = String()
         msg.data = "즉시"
         self.pub_vlm_trigger.publish(msg)
+
+    def set_floor_sensitivity(self, sensitivity: int):
+        """바닥 장애물 감지 감도(0=사용안함, 1~100=감도)를 Jetson 노드로 실시간 발행"""
+        sens = max(0, min(100, int(sensitivity)))
+        try:
+            msg = String()
+            msg.data = json.dumps({"enabled": sens > 0, "sensitivity": sens})
+            self.pub_floor_config.publish(msg)
+            with GlobalState.latest_yolo_lock:
+                GlobalState.latest_floor_obstacles["enabled"] = sens > 0
+                GlobalState.latest_floor_obstacles["sensitivity"] = sens
+            state_txt = f"감도 {sens}%" if sens > 0 else "사용 안 함(OFF)"
+            return True, f"바닥 장애물 감지: {state_txt} 적용"
+        except Exception as e:
+            return False, str(e)
         return True, "VLM 현장 상황 브리핑을 요청했습니다."
 
     def vlm_response_callback(self, msg: String):
@@ -1252,6 +1376,16 @@ class WebMonitorNode(Node):
         self.pub_play_sound.publish(msg)
         return True, f"'{sound_name}' 사운드 재생 요청을 전달했습니다."
 
+    def speak_tts(self, text: str) -> tuple[bool, str]:
+        """원격 관제(WebUI/텔레그램)에서 전달받은 텍스트를 /tts/say로 발화."""
+        cleaned = str(text or '').strip()
+        if not cleaned:
+            return False, "발화할 텍스트가 비어 있습니다."
+        msg = String()
+        msg.data = cleaned[:300]
+        self.pub_tts_say.publish(msg)
+        return True, f"TTS 발화 요청 전달: {cleaned[:60]}"
+
     def speaker_volume_callback(self, msg: Int32):
         """Pi 5 스피커 노드로부터 수신한 실제 하드웨어 볼륨 상태 동기화"""
         vol = int(msg.data)
@@ -1354,12 +1488,8 @@ class WebMonitorNode(Node):
             return False, res.message
         return False, "순찰 서비스 응답 시간 초과"
 
-    def send_waypoint_goal(self, wp_index: int) -> tuple[bool, str]:
-        """등록된 웨이포인트 중 지정 인덱스로 단일 NavigateToPose Goal 전송."""
-        wps = self.load_patrol_waypoints()
-        if wp_index < 0 or wp_index >= len(wps):
-            return False, f"유효하지 않은 웨이포인트 번호입니다: {wp_index}"
-
+    def _send_nav_pose(self, x: float, y: float, yaw: float, target_name: str) -> tuple[bool, str]:
+        """지정 좌표(map 프레임)로 단일 NavigateToPose Goal 전송."""
         # 순찰·사람추종·제스처 이동 등 patrol_node가 활성 중이면 Goal 충돌 방지를 위해 먼저 중지
         with GlobalState.telemetry_lock:
             patrol_status = str(GlobalState.telemetry.get('patrol_status', 'IDLE'))
@@ -1370,14 +1500,12 @@ class WebMonitorNode(Node):
         if not self.nav_action_client.wait_for_server(timeout_sec=1.5):
             return False, "Nav2 /navigate_to_pose 액션 서버를 찾을 수 없습니다 (Nav2 미구동)"
 
-        wp = wps[wp_index]
-        yaw = float(wp.get('yaw', 0.0))
         goal_msg = NavigateToPose.Goal()
         goal_msg.pose = PoseStamped()
         goal_msg.pose.header.frame_id = 'map'
         goal_msg.pose.header.stamp = self.get_clock().now().to_msg()
-        goal_msg.pose.pose.position.x = float(wp['x'])
-        goal_msg.pose.pose.position.y = float(wp['y'])
+        goal_msg.pose.pose.position.x = float(x)
+        goal_msg.pose.pose.position.y = float(y)
         goal_msg.pose.pose.position.z = 0.0
         goal_msg.pose.pose.orientation.z = math.sin(yaw * 0.5)
         goal_msg.pose.pose.orientation.w = math.cos(yaw * 0.5)
@@ -1392,20 +1520,19 @@ class WebMonitorNode(Node):
 
         goal_handle = future.result()
         if not goal_handle or not goal_handle.accepted:
-            return False, f"[{wp.get('name', f'WP{wp_index + 1}')}] Nav2가 목표를 거부했습니다."
+            return False, f"[{target_name}] Nav2가 목표를 거부했습니다."
 
-        name = wp.get('name', f'WP{wp_index + 1}')
         with GlobalState.telemetry_lock:
             prev_seq = int(GlobalState.telemetry.get("wp_goal_status", {}).get("seq", 0))
             goal_seq = prev_seq + 1
             GlobalState.telemetry["wp_goal_status"] = {
                 "state": "MOVING",
-                "target": name,
+                "target": target_name,
                 "ts": time.time(),
                 "seq": goal_seq,
             }
 
-        def _on_goal_result(res_fut, seq=goal_seq, target_name=name):
+        def _on_goal_result(res_fut, seq=goal_seq, name=target_name):
             try:
                 res = res_fut.result()
                 status_code = getattr(res, "status", None)
@@ -1422,13 +1549,34 @@ class WebMonitorNode(Node):
                 if int(cur.get("seq", 0)) == seq:
                     GlobalState.telemetry["wp_goal_status"] = {
                         "state": next_state,
-                        "target": target_name,
+                        "target": name,
                         "ts": time.time(),
                         "seq": seq,
                     }
 
         goal_handle.get_result_async().add_done_callback(_on_goal_result)
-        return True, f"[{name}] 단일 이동 시작 (x={float(wp['x']):.2f}m, y={float(wp['y']):.2f}m)"
+        return True, f"[{target_name}] 이동 시작 (x={float(x):.2f}m, y={float(y):.2f}m)"
+
+    def send_waypoint_goal(self, wp_index: int) -> tuple[bool, str]:
+        """등록된 웨이포인트 중 지정 인덱스로 단일 NavigateToPose Goal 전송."""
+        wps = self.load_patrol_waypoints()
+        if wp_index < 0 or wp_index >= len(wps):
+            return False, f"유효하지 않은 웨이포인트 번호입니다: {wp_index}"
+        wp = wps[wp_index]
+        name = wp.get('name', f'WP{wp_index + 1}')
+        return self._send_nav_pose(float(wp['x']), float(wp['y']), float(wp.get('yaw', 0.0)), name)
+
+    def send_dock_goal(self) -> tuple[bool, str]:
+        """저장된 충전소(DOCK) 좌표로 단일 NavigateToPose Goal 전송."""
+        dock = self.load_dock_pose()
+        if not dock:
+            return False, "저장된 충전소(DOCK) 좌표가 없습니다. WebUI에서 먼저 충전소를 지정해 주세요."
+        return self._send_nav_pose(
+            float(dock['x']),
+            float(dock['y']),
+            float(dock.get('yaw', 0.0)),
+            "DOCK(충전소)",
+        )
 
     def cancel_all_navigation(self) -> tuple[bool, str]:
         """모터 토크와 맵/AMCL은 유지한 채 순찰·Nav2 목표를 모두 취소하고 즉시 정지."""
@@ -2221,6 +2369,8 @@ class WebMonitorNode(Node):
                 img_size = [640, 480]
             with GlobalState.latest_yolo_lock:
                 GlobalState.latest_floor_obstacles = {
+                    "enabled": bool(data.get("enabled", False)),
+                    "sensitivity": int(data.get("sensitivity", 0)),
                     "image_size": img_size,
                     "roi_top_ratio": float(data.get("roi_top_ratio", 0.60)),
                     "confirmed_beams": int(data.get("confirmed_beams", 0)),

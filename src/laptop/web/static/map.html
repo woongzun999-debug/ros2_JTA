@@ -307,8 +307,30 @@
         </button>
       </div>
 
+      <!-- 바닥 장애물 감지 감도 슬라이더 (기본값: 0 = 사용 안 함) -->
+      <div class="mt-auto bg-slate-950 rounded-xl border border-slate-800 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-300 font-bold flex items-center gap-1.5">
+            <span id="floor-sens-icon">⏸️</span> 바닥 장애물 감지
+          </span>
+          <span id="floor-sens-badge" class="font-mono text-slate-400 font-bold text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-slate-700">
+            사용 안 함 (OFF)
+          </span>
+        </div>
+        <input type="range" id="floor-sens-slider" min="0" max="100" value="0" step="5"
+               oninput="onFloorSensSliderChange(this.value)"
+               class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+        <div class="flex items-center justify-between text-[10px] text-slate-500 px-0.5 font-mono">
+          <button type="button" onclick="setFloorSensPreset(0)" class="text-slate-300 font-semibold hover:text-emerald-400 transition">사용안함</button>
+          <button type="button" onclick="setFloorSensPreset(25)" class="hover:text-emerald-400 transition">둔감(25%)</button>
+          <button type="button" onclick="setFloorSensPreset(50)" class="hover:text-emerald-400 transition">보통(50%)</button>
+          <button type="button" onclick="setFloorSensPreset(75)" class="hover:text-emerald-400 transition">민감(75%)</button>
+          <button type="button" onclick="setFloorSensPreset(100)" class="hover:text-emerald-400 transition">최대(100%)</button>
+        </div>
+      </div>
+
       <!-- 실시간 좌표 / 맵 정보 박스 -->
-      <div class="mt-auto bg-slate-950 rounded-xl border border-slate-800 p-2.5 text-[11px] font-mono space-y-1 text-slate-400">
+      <div class="bg-slate-950 rounded-xl border border-slate-800 p-2.5 text-[11px] font-mono space-y-1 text-slate-400">
         <div id="pose-readout" class="text-emerald-400 font-bold">로봇 좌표: 수신 대기 중</div>
         <div id="map-info-readout">맵 정보: -- × -- (0.05m/px)</div>
       </div>
@@ -1723,6 +1745,70 @@
       });
     }
 
+    // 바닥 장애물 감지 감도 제어 로직 (0 = 사용 안 함 [기본값], 1~100 = 감도)
+    let floorSensDebounceTimer = null;
+    let isUserDraggingFloorSens = false;
+
+    function updateFloorSensUI(val) {
+      const sens = Math.max(0, Math.min(100, parseInt(val) || 0));
+      const slider = document.getElementById('floor-sens-slider');
+      const badge = document.getElementById('floor-sens-badge');
+      const icon = document.getElementById('floor-sens-icon');
+      if (slider && parseInt(slider.value) !== sens) slider.value = sens;
+      if (badge) {
+        if (sens === 0) {
+          badge.textContent = '사용 안 함 (OFF)';
+          badge.className = 'font-mono text-slate-400 font-bold text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-slate-700';
+        } else {
+          const level = sens <= 30 ? '둔감' : (sens <= 70 ? '보통' : '민감');
+          badge.textContent = `${level} (${sens}%)`;
+          badge.className = 'font-mono text-emerald-400 font-bold text-[10px] bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-700/60';
+        }
+      }
+      if (icon) icon.textContent = sens === 0 ? '⏸️' : '🚧';
+    }
+
+    function onFloorSensSliderChange(val) {
+      isUserDraggingFloorSens = true;
+      updateFloorSensUI(val);
+      clearTimeout(floorSensDebounceTimer);
+      floorSensDebounceTimer = setTimeout(() => {
+        sendFloorSensToServer(val);
+        setTimeout(() => { isUserDraggingFloorSens = false; }, 1200);
+      }, 150);
+    }
+
+    function setFloorSensPreset(val) {
+      const slider = document.getElementById('floor-sens-slider');
+      if (slider) slider.value = val;
+      onFloorSensSliderChange(val);
+    }
+
+    async function sendFloorSensToServer(sens) {
+      try {
+        await fetch('/api/floor/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sensitivity: parseInt(sens) || 0 })
+        });
+      } catch (e) {
+        console.error('Floor sensitivity setting error:', e);
+      }
+    }
+
+    async function syncFloorSensFromServer() {
+      if (isUserDraggingFloorSens) return;
+      try {
+        const res = await fetch('/api/yolo');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.floor_obstacles && data.floor_obstacles.sensitivity !== undefined) {
+          updateFloorSensUI(data.floor_obstacles.enabled ? data.floor_obstacles.sensitivity : 0);
+        }
+      } catch (e) {}
+    }
+
+    syncFloorSensFromServer();
     setInterval(pollMapState, 1000);
     setInterval(pollCamStatus, 1000);
   </script>

@@ -1,6 +1,6 @@
 # 🤖 ros2_JTA: 3-Tier 분산 자율주행 & 엣지 AI 로봇 시스템
 
-> **버전**: `v1.4.12` | **점검일**: 2026-11-24  
+> **버전**: `v1.4.13` | **점검일**: 2026-11-26  
 > **Raspberry Pi 5 + OpenCR 1.0**(하드웨어 센서 I/O & 모터 폐쇄 루프) ↔ **Jetson Orin Nano**(엣지 AI YOLO11 / Qwen2-VL VLM 브레인) ↔ **Control Laptop Host PC**(반응형 WebUI 관제 & iGPU 3D 디지털 트윈 관제)로 구성된 ROS 2 Humble 기반 3-Tier 분산 자율주행 및 물리 AI(Physical AI) 로봇 시스템입니다.
 
 ---

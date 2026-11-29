@@ -3,28 +3,29 @@
 
 - **문서 위치**: `docs/1_master/master_specification.md`
 - **통합 대상**: Jetson Orin Nano, Raspberry Pi 5 & OpenCR, 관제 노트북(Host PC) 3개 기기의 스펙 및 기능별 분석서 6종 완벽 통합
-- **점검일**: 2026-11-24
+- **점검일**: 2026-11-26
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
-| :---: | :---: | :---: | :---: | :--- |
-| `v1.1.0` | 26.10.29 | ROS2_JW | Approved | • CSI Full FOV(640x480) 복원, YOLOv8s 추론 및 압축 스트림/양방향 싱크 구축 |
-| `v1.2.0` | 26.11.04 | ROS2_JW | Approved | • 640x480 Q90 카메라, YOLO11s(`conf=0.60`), Qwen2-VL-2B TTS 브리핑 및 Pi 5 Linger 자동 기동 |
-| `v1.3.0` | 26.11.09 | ROS2_JW | Approved | • Pi 5 5.2V 5A 전원 검증(`0x0`), 모터 부팅 락, 2D SLAM 지도 및 로컬 Nav2 스택 구축 |
-| `v1.3.0` | 26.11.10 | ROS2_JW | Approved | • Qwen2-VL 4-bit NF4 경량화(`VRAM 1.42GB`, `10.80s`) 및 YOLO11n 동시 상주 실증 |
-| `v1.4.0~1.4.1` | 26.11.16 | ROS2_JW | Approved | • CycloneDDS Unicast 전환, `jta_bringup` Nav2/AMCL 튜닝, Lichtblick(`:8765`) 및 WebUI(`:9999`) 제어 고도화 |
-| `v1.4.2` | 26.11.17 | ROS2_JW | Approved | • `patrol_node` 순찰, WebUI `/map` 3열 가두리·전압바, `foxglove-bridge.service`, AMCL 복구 및 `dmix` 적용 |
-| `v1.4.3` | 26.11.17 | ROS2_JW | Approved | • VLM Option A(`448x336`, `32 tokens`, `25s` 쿨다운, `"즉시"` 프레임 추론) 및 전체 문서 정합성 동기화 |
-| `v1.4.4` | 26.11.17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`batch_size: 600`, `time_steps: 25`, `vx_min: -0.10`) |
-| `v1.4.5` | 26.11.18 | ROS2_JW | Approved | • MPPI 실주행 검증, Costmap 좁은 틈 완화, Keepout/Speed 필터 스캐폴딩, WebUI `/map` 단일 WP·브레이크·모터 ON 복구 |
-| `v1.4.6` | 26.11.18 | ROS2_JW | Approved | • WebUI `/` 기본 맵·2-Tab·대시보드 3단 VLM 채팅(TTS), Jetson VLM `640×480` 순수 시각 우선 및 CLI(`/vlm/chat_query`) 분리 |
-| `v1.4.7` | 26.11.19 | ROS2_JW | Approved | • Nav2 `behavior_server` 정정·좁은공간 탈출 튜닝(`robot_radius 0.145`), `my_map_261113.pgm` 정리·확장<br>• 최단거리/선택 WP/3초확정 음성·20초 추종(40초 쿨다운, IDLE 포함), WebUI `LOCALIZING`·배지 교정 |
-| `v1.4.8` | 26.11.20 | ROS2_JW | Approved | • WebUI 원본 JPEG 패스스루 + `<canvas>` YOLO 오버레이, `IS_PI5_LOCAL` Pi 5(`:9999`) 이전<br>• 지정순찰(`custom_order`)·부팅 볼륨(`80%→95%`)·`1.7m` 통일 |
-| `v1.4.9` | 26.11.23 | ROS2_JW | Approved | • 상시 바닥장애물(`/vision/scan`), ArUco 카드(`0~10`)+한손(✋/👍) Nav2·자동순찰 제어, `10.5V` 저전압 `dock` 복귀<br>• `OpenCR OFF` UI 교정 및 `1.2m/30s/50s` 통일 |
-| `v1.4.10` | 26.11.24 | ROS2_JW | Approved | • Pi 5·Jetson 실기 스크립트/설정/마스크 1:1 백업 & `launch_yolo11n.sh` 동기화 배포<br>• `speaker_node.py` `~/music/song` 랜덤 부팅곡+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 |
-| `v1.4.11` | 26.11.24 | ROS2_JW | Approved | • Nav2 `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlign: 9.0`<br>• `floor_obstacle_node` `beam_hold_sec=0.0`·`lateral_padding_m=0.03` 및 `process_specification.md` 신설 |
-| **`v1.4.12`** | 26.11.24 | **ROS2_JW** | **Approved** | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` 우측 라이다/`goal_seq`/저전압·WebUI `/api/estop`·`run_robot_autostart.sh`)<br>• VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·Nav2 `20Hz`/`base_footprint`·바닥감도(`confirm=4f`, `raytrace 0.0`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 반영 |
-| `v2.0.0` | (예정) | ROS2_JW | 계획&nbsp;(Planned) | • 3cm 의자 다리 Sim2Real 회피 및 침입자 2.0m 추적 주행 |
+|       문서 버전        |   개정 일자    |     작성자     |       문서 상태       | 변경 및 개정 내역                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| :----------------: | :--------: | :---------: | :---------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|      `v1.1.0`      | 26-10-29 |   ROS2_JW   |   Approved   | • CSI Full FOV(640x480) 복원, YOLOv8s 추론 및 압축 스트림/양방향 싱크 구축 |
+|      `v1.2.0`      | 26-11-04 |   ROS2_JW   |   Approved   | • 640x480 Q90 카메라, YOLO11s(`conf=0.60`), Qwen2-VL-2B TTS 브리핑 및 Pi 5 Linger 자동 기동 |
+|      `v1.3.0`      | 26-11-09 |   ROS2_JW   |   Approved   | • Pi 5 5.2V 5A 전원 검증(`0x0`), 모터 부팅 락, 2D SLAM 지도 및 로컬 Nav2 스택 구축 |
+|      `v1.3.0`      | 26-11-10 |   ROS2_JW   |   Approved   | • Qwen2-VL 4-bit NF4 경량화(`VRAM 1.42GB`, `10.80s`) 및 YOLO11n 동시 상주 실증 |
+|    `v1.4.0~1.4.1`  | 26-11-16 |   ROS2_JW   |   Approved   | • CycloneDDS Unicast 전환, `jta_bringup` Nav2/AMCL 튜닝, Lichtblick(`:8765`) 및 WebUI(`:9999`) 제어 고도화 |
+|      `v1.4.2`      | 26-11-17 |   ROS2_JW   |   Approved   | • `patrol_node` 순찰, WebUI `/map` 3열 가두리·전압바, `foxglove-bridge.service`, AMCL 복구 및 `dmix` 적용 |
+|      `v1.4.3`      | 26-11-17 |   ROS2_JW   |   Approved   | • VLM Option A(`448x336`, `32 tokens`, `25s` 쿨다운, `"즉시"` 프레임 추론) 및 전체 문서 정합성 동기화 |
+|      `v1.4.4`      | 26-11-17 |   ROS2_JW   |   Approved   | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`batch_size: 600`, `time_steps: 25`, `vx_min: -0.10`) |
+|      `v1.4.5`      | 26-11-18 |   ROS2_JW   |   Approved   | • MPPI 실주행 검증, Costmap 좁은 틈 완화, Keepout/Speed 필터 스캐폴딩, WebUI `/map` 단일 WP·브레이크·모터 ON 복구 |
+|      `v1.4.6`      | 26-11-18 |   ROS2_JW   |   Approved   | • WebUI `/` 기본 맵·2-Tab·대시보드 3단 VLM 채팅(TTS), Jetson VLM `640×480` 순수 시각 우선 및 CLI(`/vlm/chat_query`) 분리 |
+|      `v1.4.7`      | 26-11-19 |   ROS2_JW   |   Approved   | • Nav2 `behavior_server` 정정·좁은공간 탈출 튜닝(`robot_radius 0.145`), `my_map_261113.pgm` 정리·확장, 최단거리/선택 WP/3초확정 음성·20초 추종(40초 쿨다운, IDLE 포함), WebUI `LOCALIZING`·배지 교정 |
+|      `v1.4.8`      | 26-11-20 |   ROS2_JW   |   Approved   | • WebUI 원본 JPEG 패스스루 + `<canvas>` YOLO 오버레이, `IS_PI5_LOCAL` Pi 5(`:9999`) 이전, 지정순찰(`custom_order`)·부팅 볼륨(`80%→95%`)·`1.7m` 통일 |
+|      `v1.4.9`      | 26-11-23 |   ROS2_JW   |   Approved   | • 상시 바닥장애물(`/vision/scan`), ArUco 카드(`0~10`)+한손(✋/👍) Nav2·자동순찰 제어, `10.5V` 저전압 `dock` 복귀, `OpenCR OFF` UI 교정 및 `1.2m/30s/50s` 통일 |
+|      `v1.4.10`     | 26-11-24 |   ROS2_JW   |   Approved   | • Pi 5·Jetson 실기 스크립트/설정/마스크 1:1 백업 & `launch_yolo11n.sh` 동기화 배포, `speaker_node.py` `~/music/song` 랜덤 부팅곡+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 |
+|      `v1.4.11`     | 26-11-24 |   ROS2_JW   |   Approved   | • Nav2 `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlign: 9.0`, `floor_obstacle_node` `beam_hold_sec=0.0`·`lateral_padding_m=0.03` 및 `process_specification.md` 신설 |
+|      `v1.4.12`     | 26-11-24 |   ROS2_JW   |   Approved   | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` 우측 라이다/`goal_seq`/저전압·WebUI `/api/estop`·`run_robot_autostart.sh`), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·Nav2 `20Hz`/`base_footprint`·바닥감도 완화(`confirm=4f`, `raytrace 0.0`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 반영 |
+|    **`v1.4.13`**   | 26-11-26 | **ROS2_JW** | **Approved** | • WebUI `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta_telegram_bot.py`, `jta-telegram-bot.service`, `/api/snapshot`) 반영 |
+|      `v2.0.0`      |   (예정)   |   ROS2_JW   |   계획 (Planned)    | • 3cm 의자 다리 Sim2Real 회피 및 침입자 2.0m 추적 주행 |
 
 ---
 
@@ -34,8 +35,9 @@
 3. [[Tier 1] 센서 I/O 및 실시간 액추에이터 제어 허브 (Raspberry Pi 5 & OpenCR)](#3-tier-1-센서-io-및-실시간-액추에이터-제어-허브-raspberry-pi-5--opencr)
 4. [[Tier 2] 엣지 AI 연산 및 자율 판단 브레인 (Jetson Orin Nano)](#4-tier-2-엣지-ai-연산-및-자율-판단-브레인-jetson-orin-nano)
 5. [[Tier 3] 3D 디지털 트윈 관제 & HMI 허브 (관제 노트북 Host PC)](#5-tier-3-3d-디지털-트윈-관제--hmi-허브-관제-노트북-host-pc)
-6. [원터치 기기별 기동 명령어 치트시트 (Cheatsheet)](#6-원터치-기기별-기동-명령어-치트시트-cheatsheet)
-7. [차세대 자율 순찰 & 멀티모달 음성·비전 로드맵 (v2.0 Target Architecture)](#7-차세대-자율-순찰--멀티모달-음성비전-로드맵-v20-target-architecture)
+6. [면접관 기술 질문 대비 실무 Q&A 6선 (Technical Interview Ready)](#6-면접관-기술-질문-대비-실무-qa-6선-technical-interview-ready)
+7. [원터치 기기별 기동 명령어 치트시트 (Cheatsheet)](#7-원터치-기기별-기동-명령어-치트시트-cheatsheet)
+8. [차세대 멀티모달 AI 자율주행 로드맵 (YOLO + VLM + LLM)](#8-차세대-멀티모달-ai-자율주행-로드맵-yolo--vlm--llm)
 
 ---
 
@@ -51,14 +53,14 @@ flowchart TB
     classDef t3 fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#f0f9ff,font-weight:bold;
     classDef edgeLabel font-size:11px,color:#94a3b8;
 
-    subgraph Tier1["🟢 Tier 1: I/O & 저수준 제어 (Raspberry Pi 5 @ PI5_IP)"]
+    subgraph Tier1["🟢 Tier 1: I/O & 저수준 제어 (Raspberry Pi 5 @ .18)"]
         direction TB
         T1_Dev["<b>센서 & 구동기</b><br>• CSI 카메라 (IMX219)<br>• 2D LiDAR (LDS-01)<br>• OpenCR 1.0 (모터/IMU)<br>• USB 스피커 (TTS)"]:::t1
         T1_ROS["<b>ROS 2 디바이스 노드</b><br>• <code>camera_node</code> (640x480 Q90)<br>• <code>hlds_laser_publisher</code><br>• <code>turtlebot3_node</code>"]:::t1
         T1_Dev <--> T1_ROS
     end
 
-    subgraph Tier2["🟣 Tier 2: 엣지 AI & 자율 브레인 (Jetson Orin Nano @ JETSON_IP)"]
+    subgraph Tier2["🟣 Tier 2: 엣지 AI & 자율 브레인 (Jetson Orin Nano @ .13)"]
         direction TB
         T2_YOLO["<b>실시간 비전 & 바닥·제스처</b><br>• YOLO11s (Zero-Lag CUDA, /jetson/system_state) · Qwen2-VL 4-bit Pure On-Demand (1.42GB)<br>• 상시 바닥장애물(/vision/scan, confirm=4f) · ArUco/한손 제어(/gesture/cmd)"]:::t2
     end
@@ -190,7 +192,7 @@ flowchart TB
 - **Docker 컨테이너 (`my_ros2_robot:humble`, `ros2_humble_dev`)**:
   - `--runtime nvidia`: 호스트 Ampere GPU 직접 제어.
   - `--net=host`: DDS 브리지 오버헤드 제로화.
-  - `-v <JETSON_HOME>/ros2_ws:/root/ros2_ws`: 실시간 워크스페이스 마운트.
+  - `-v ~/ros2_ws:/root/ros2_ws`: 실시간 워크스페이스 마운트.
 
 ### 4.2 정식 YOLO11 패키지 (`yolo11n`) & 시스템 텔레메트리
 - **Zero-Lag 프레임 스킵 & 실기 표준 (`src/jetson/yolo11n/yolo11n/detector_node.py`, `yolo11n.launch.py`)**: 이전 프레임 추론 중 신규 프레임 수신 시 `self.processing` 가드로 즉시 드롭(`depth=1`, CUDA:0). 실기 표준 기본값은 **`/root/ros2_ws/yolo11s.pt`, `imgsz=640`, `conf=0.60`**으로 통일했으며, 런치 인자로 경량 `yolo11n.pt`/`480` 전환이 가능합니다.
@@ -237,19 +239,48 @@ flowchart TB
 
 ---
 
-# 6. 원터치 기기별 기동 명령어 치트시트 (Cheatsheet)
+# 6. 면접관 기술 질문 대비 실무 Q&A 6선 (Technical Interview Ready)
+
+### Q1. "왜 단일 보드로 하지 않고 RPi5, Jetson, Laptop의 3-Tier 분산 시스템으로 분리했습니까?"
+> **답변 핵심**:
+> 1. **전력 및 하드웨어 한계 극복**: 모터 4개와 라이다를 구동하는 RPi5 온보드에서 딥러닝을 돌리면 5V 3A 피크 전력 초과로 배터리 OCP 보호회로가 트립되어 시스템이 셧다운됩니다.
+> 2. **하드웨어 특화 분산**: 마이크로초 단위 모터 제어는 MCU(OpenCR), 고연산 비전 인공지능(YOLO)은 Ampere GPU(Jetson), 대용량 3D 렌더링 및 사용자 인터페이스는 고성능 관제 PC(Laptop)로 분리하여 각 계층의 자원 효율을 극대화했습니다.
+
+### Q2. "로봇 주행 중 발생한 라즈베리파이 5의 전원 꺼짐 문제를 어떻게 진단하고 해결했나요?"
+> **답변 핵심**:
+> 단순 전원 부족이 아닌 모터 기동 전류와 Cortex-A76 4코어 풀클럭 연산이 중첩될 때 발생하는 3.0A 이상의 서지 전류가 원인이었습니다. (1) OpenCR 모터 전원을 11.1V 배터리로 완전 분리하고, (2) `/boot/firmware/config.txt`에서 CPU를 1.4GHz로 언더클럭하고 2개 코어를 오프라인 전환하여 피크 소비 전력을 40% 이상 절감함으로써 셧다운을 완벽히 차단했습니다.
+
+### Q3. "Wi-Fi 네트워크 환경에서 로봇 관제 및 영상 전송 지연을 어떻게 극복했습니까?"
+> **답변 핵심**:
+> Wi-Fi 공유기에서 유실되기 쉬운 멀티캐스트와 단일 장애점(SPOF)이던 Discovery Server를 제거하고, `config/cyclonedds.xml` (`rmw_cyclonedds_cpp`, `<LAN_SUBNET>` 대역 고정) 기반 3-Tier 1:1 UDP 유니캐스트 피어링을 구성했습니다. 또한 `640x480` JPEG(Q90, 15 FPS) 압축 스트림과 Zero-Lag 프레임 스킵 큐잉(`depth=1`, `if self.processing: return`)을 적용해 지연을 최소화했습니다.
+
+### Q4. "RViz2에서 10초 주기로 화면이 멈추거나 깜빡이던 현상의 원인과 해결책은 무엇이었나요?"
+> **답변 핵심**:
+> 관제 컨테이너 내부의 Gazebo가 발행하던 가상 시뮬레이션 시간(`/clock`)과 실로봇 센서의 현실 시간(Wall-clock Time)이 충돌하여 TF 변환 버퍼에서 시간 역전 오류가 발생한 것이 원인이었습니다. 실로봇 전용 런처(`ros2basic.sh`)를 구축하여 Gazebo를 제거하고 순수 현실 시간을 사용하도록 격리하여 해결했습니다.
+
+### Q5. "CSI 카메라의 Bayer RAW 포맷과 색 왜곡 문제는 어떻게 해결했습니까?"
+> **답변 핵심**:
+> RPi5의 RP1 칩셋과 IMX219 센서는 하드웨어 인코더 없이 Bayer RAW10(`pRAA`)만 출력하므로 일반 카메라 노드가 실패했습니다. 파이프라인에서 직접 OpenCV Demosaic 알고리즘을 구현하고, Bayer 센서의 Green 과다 현상을 보정하기 위해 화이트밸런스 게인(Red: 1.55, Blue: 1.25)을 수동 튜닝하여 자연스러운 색감을 복원했습니다.
+
+### Q6. "Docker 컨테이너 환경에서 ROS 2와 외장 GPU 하드웨어 가속을 어떻게 연결했습니까?"
+> **답변 핵심**:
+> 컨테이너 구동 시 `--net=host` 모드로 DDS 동적 포트 제약을 없애고, `--gpus all`과 `__NV_PRIME_RENDER_OFFLOAD=1` 환경변수를 전달하여 호스트의 외장 NVIDIA GPU 드라이버를 컨테이너 내부 OpenGL/CUDA로 패스스루하여 RViz2 3D 렌더링 60 FPS를 안정적으로 달성했습니다.
+
+---
+
+# 7. 원터치 기기별 기동 명령어 치트시트 (Cheatsheet)
 
 ### 1) 🍓 Raspberry Pi 5 (`<PI5_IP>`) - 센서·Nav2·WebUI 기동
 ```bash
 # 1. 로봇 통합 브링업 (OpenCR + LDS-01 + jta_camera + speaker_node + pi5_power_node)
-distrobox enter humble -- bash -c "source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=30 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://<PI_HOME>/cyclonedds.xml && ros2 launch jta_bringup robot.launch.py"
+distrobox enter humble -- bash -c "source /opt/ros/humble/setup.bash && source ~/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=30 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://~/cyclonedds.xml && ros2 launch jta_bringup robot.launch.py"
 
 # 2. Nav2 + patrol_node 자율주행 (또는 :9999 WebUI / 👍 엄지척)
 ros2 launch jta_bringup nav2.launch.py
 
 # 3. WebUI 상시 서비스 상태 확인 & 비상 정지
 systemctl status jta-web-monitor.service
-<PI_HOME>/stop.sh
+~/stop.sh
 ```
 
 ### 2) 🤖 Jetson Orin Nano (`<JETSON_IP>:2222`) - AI 브레인 기동
@@ -270,9 +301,9 @@ bash scripts/sync_to_robot.sh all
 
 ---
 
-# 7. 차세대 자율 순찰 & 멀티모달 음성·비전 로드맵 (v2.0 Target Architecture)
+# 8. 차세대 자율 순찰 & 멀티모달 음성·비전 로드맵 (v2.0 Target Architecture)
 
-> **📌 아키텍처 구분**: 1~6장은 현재 구현 완료되어 동작 중인 베이스라인(`v1.4.12`) 명세이며, 본 7장은 **차기 단계로 확정된 24시간 독립 자율 순찰·트래픽 다이어트·양방향 음성 AI 통합 미래 계획(To-Be Roadmap)**입니다.
+> **📌 아키텍처 구분**: 1~7장은 현재 구현 완료되어 동작 중인 베이스라인(`v1.4.12`) 명세이며, 본 8장은 **차기 단계로 확정된 24시간 독립 자율 순찰·트래픽 다이어트·양방향 음성 AI 통합 미래 계획(To-Be Roadmap)**입니다.
 
 ```mermaid
 flowchart LR
@@ -281,7 +312,7 @@ flowchart LR
     classDef t2 fill:#312e81,stroke:#6366f1,stroke-width:2px,color:#e0e7ff,font-weight:bold;
     classDef t3 fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#f0f9ff,font-weight:bold;
 
-    subgraph Tier1["🟢 Tier 1: Mobile AMR (Pi 5 PI5_IP)"]
+    subgraph Tier1["🟢 Tier 1: Mobile AMR (Pi 5 .18)"]
         direction TB
         T1_Power["<b>전원 분리 체계</b><br>• 모터(18650) / Pi 5(PD 보조배터리)"]:::t1
         T1_Nav["<b>폐쇄 루프 자율주행</b><br>• <code>slam_toolbox</code> + <code>Nav2</code><br>• Keep-out Zone 가상 가드레일"]:::t1
@@ -289,14 +320,14 @@ flowchart LR
         T1_Sensors <--> T1_Nav
     end
 
-    subgraph Tier2["🟣 Tier 2: Edge Brain (Jetson JETSON_IP)"]
+    subgraph Tier2["🟣 Tier 2: Edge Brain (Jetson .13)"]
         direction TB
         T2_Vision["<b>순수 비전 다이어트</b><br>• YOLO11m (~38ms 추론)<br>• 렌더링 배제, 좌표 JSON만 0.1ms 발행"]:::t2
         T2_Brain["<b>대뇌 & 음성 파이프라인</b><br>• Whisper STT + LLM/VLM<br>• Piper TTS 고속 음성 합성"]:::t2
         T2_Vision --> T2_Brain
     end
 
-    subgraph Tier3["🔵 Tier 3: Field Control (Laptop LAPTOP_IP)"]
+    subgraph Tier3["🔵 Tier 3: Field Control (Laptop .11)"]
         direction TB
         T3_Control["<b>무소음 iGPU 관제</b><br>• 노트북 전원 OFF 시에도<br>  로봇 자율 순찰 100% 보장"]:::t3
         T3_Intercom["<b>원격 음성 인터콤</b><br>• 노트북 마이크 ➔ 대뇌 지시<br>• 관제실 & 현장 동시 브리핑"]:::t3
@@ -311,7 +342,7 @@ flowchart LR
 
 ### 1) 3-Tier 하드웨어 역할 재정의 및 트래픽·전력 다이어트 매트릭스
 
-| 계층&nbsp;(Tier) | 전원&nbsp;구성 | 핵심 전환 내역 (To-Be) | 엔지니어링 기대 효과 |
+| 계층 (Tier) | 전원 구성 | 핵심 전환 내역 (To-Be) | 엔지니어링 기대 효과 |
 | :--- | :---: | :--- | :--- |
 | **Tier 1**<br>(Raspberry Pi 5 + OpenCR) | 모터(18650) +<br>**Pi 5(5.2V 5A 벅 컨버터 직결)** | • **`slam_toolbox` + `Nav2`** 자율주행 패키지 및 지도 획득 완료<br>• 모터 부팅 폭주 방지 가드레일 (토크 기본 OFF)<br>• 현장용 USB 미니 스피커 장착<br>• 압축 영상 1회 발행 (~3.5 Mbps) | • 언더볼티지 박멸(`vcgencmd 0x0`) 및 USB 1.6A 풀 공급<br>• **Wi-Fi가 끊겨도 로봇 혼자 안전 회피·정지하는 로컬 폐쇄 루프 AMR 완성** |
 | **Tier 2**<br>(Jetson Orin Nano) | **220V 상시 전원**<br>(전력 제약 없음) | • **YOLO11m (~38ms)** 박스 렌더링(`plot`) 및 영상 재전송 전면 폐지 ➔ **좌표 JSON만 0.1ms 발행**<br>• **Whisper STT + LLM/VLM + Piper TTS** 탑재 | • CPU 부하 및 오버커런트 피크 완벽 제거<br>• 220V 상시 전원을 활용해 고연산 비전+음성+LLM 대뇌 역할 전담 |
@@ -333,7 +364,7 @@ flowchart LR
 
 ### 3) 네트워크 트래픽 다이어트 (아이피타임 604 / 100M급 공유기 완벽 대응)
 
-* **DDS 유니캐스트 고정**: `ROS_DOMAIN_ID=30`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`, `config/cyclonedds.xml` 기반 1:1 유니캐스트 피어링(`<LAPTOP_IP>, <JETSON_IP>, <PI5_IP>`)으로 멀티캐스트 패킷 폭주 차단.
+* **DDS 유니캐스트 고정**: `ROS_DOMAIN_ID=30`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`, `config/cyclonedds.xml` 기반 1:1 유니캐스트 피어링(`.11, .13, .18`)으로 멀티캐스트 패킷 폭주 차단.
 * **총 대역폭 4~5 Mbps 유지 (100M 대역폭의 5% 미만)**:
   * Pi 5 ➔ 젯슨/노트북 단일 압축 영상 스트림: `~3.5 Mbps`
   * 젯슨 ➔ Pi 5/노트북 YOLO11m 정밀 좌표 JSON: `~0.1 Mbps`

@@ -17,6 +17,21 @@
 
 ---
 
+## [v1.4.13] - 2026-11-26
+
+### 🎯 핵심 릴리즈 요약
+**WebUI 실시간 맵(`/map`) 바닥 장애물 감지 감도 슬라이더(기본 `사용 안 함(OFF)`) & Jetson 무중단 실시간 반영**, 그리고 **Pi 5 WebUI(`:9999`) 브릿지 기반 독립 텔레그램 봇 데몬(`jta-telegram-bot.service`)**을 구현해 Pi 5 · Jetson 실기 배포 및 라이브 검증까지 완료했습니다.
+
+### 🚀 세부 변경 내역
+- **바닥 장애물 감지 실시간 감도 슬라이더 & `OFF` 기본화 (`floor_obstacle_node.py`, `web_monitor_server.py`, `map.html`, `yolo_overlay.js`)**:
+  - `floor_obstacle_node.py`: 노드 기동 시 `enabled=False`, `sensitivity=0` (`사용 안 함`)을 기본 디폴트로 전환. `/vision/floor_config` JSON 구독 + `apply_sensitivity(0~100)`를 신설해 `0%`일 때는 OpenCV 디코딩/검출 연산을 건너뛰고 클리어 스캔(`/vision/scan`)만 발행하며, `1~100%`(`25%` 둔감 · `50%` 기존 v1.4.12 기본치 · `100%` 민감) 변경 시 다음 카메라 프레임부터 무중단 실시간 반영.
+  - `web_monitor_server.py` · `map.html` · `yolo_overlay.js`: `POST /api/floor/config` 및 `GET /api/yolo` 내 `floor_obstacles.enabled`·`sensitivity` 노출. 실시간 맵(`/map`) 우측 하단 좌표 디스플레이(`#pose-readout`) 바로 위에 감도 슬라이더 및 빠른 버튼(`사용안함 / 둔감(25%) / 보통(50%) / 민감(75%) / 최대(100%)`)을 배치하고, `enabled=false` 시 캔버스 ROI/박스 오버레이 숨김 처리.
+- **Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬 (`jta_telegram_bot.py`, `jta-telegram-bot.service`, `jta_telegram.env.example`, `web_monitor_server.py`)**:
+  - 외부 pip 의존성 없는 Python 3 표준 라이브러리 데몬으로 구현해 허용된 `chat_id` 화이트리스트 기반으로만 명령 수락(`/start`, `/help`, `/status`, `/photo`, `/estop`, `/patrol`, `/dock`, `/vlm`, `/say`).
+  - `web_monitor_server.py`에 `GET /api/snapshot` 엔드포인트를 보강하고 Pi 5 `jta-telegram-bot.service` 상시 가동 및 `/api/health`·`/api/snapshot` 200 응답 검증 완료.
+
+---
+
 ## [v1.4.12] - 2026-11-24
 
 ### 🎯 핵심 릴리즈 요약

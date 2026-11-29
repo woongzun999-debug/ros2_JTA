@@ -98,7 +98,7 @@
 
       // 0) 전 구간 상시 바닥 장애물 감지 오버레이 (ROI 경계선 + 장애물 박스 + 좌측 상단 배지)
       const flr = latestData.floor_obstacles;
-      if (flr && flr.active) {
+      if (flr && flr.active && flr.enabled !== false) {
         const roiRatio = Number(flr.roi_top_ratio);
         if (Number.isFinite(roiRatio) && roiRatio > 0 && roiRatio < 1) {
           const roiY = draw.y + draw.h * roiRatio;

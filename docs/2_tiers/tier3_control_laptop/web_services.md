@@ -1,29 +1,30 @@
 # 🧠 관제 노트북(Host PC) 기능별·역할별 기술 분석 보고서
 ### (3D Digital Twin, Docker GUI Offloading, Time-Sync Architecture & Future LLM Integration)
 
-- **점검일**: 2026-11-24
+- **점검일**: 2026-11-26
 - **문서 위치**: `docs/2_tiers/tier3_control_laptop/web_services.md`
 - **대상 기기**: 관제 노트북 (Local Host PC @ `<LAPTOP_IP>`)
-- **목적**: 3-Tier 로봇 분산 시스템의 HMI(인간-기계 인터페이스), 3D 디지털 트윈 관제기, 시뮬레이터로서의 엔지니어링 설계 및 문제 해결 명세를 체계화.
+- **목적**: 3-Tier 로봇 분산 시스템의 HMI(인간-기계 인터페이스), 3D 디지털 트윈 관제기, 시뮬레이터로서의 엔지니어링 의도 및 문제 해결 경험을 면접 및 기술 문서로 체계화.
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.10.27 | ROS2_JW | Approved | • Docker GPU 패스스루, Gazebo 시간 충돌 해결 및 LLM 확장 분석서 제정 |
-| `v1.2.0` | 26.11.04 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` HUD 뷰어, 하이브리드 도커 런처 및 Zero-Dependency 원칙 수립 |
-| `v1.3.0` | 26.11.05 | ROS2_JW | Approved | • `:9999` WebUI 관제 서버(`ThreadingHTTPServer`) 및 비동기 MJPEG·텔레메트리 분리 |
-| `v1.3.1` | 26.11.05 | ROS2_JW | Approved | • 상주 웹 서비스(`:5555`, `:7777`, `:9999`, `:9418`) `systemd --user` 자동 부팅 명세 |
-| `v1.4.0` | 26.11.09 | ROS2_JW | Approved | • WebUI 실시간 모터 토크 제어(`POST /api/motor/torque`) 및 Pi 5 로컬 Nav2/SLAM 연동 |
-| `v1.4.1` | 26.11.16 | ROS2_JW | Approved | • WebUI PIN 인증 Nav2/SLAM 전환, 즉시 정지·`relocalize`·`full_reset` 및 대시보드 UX 개편 |
-| `v1.4.2` | 26.11.17 | ROS2_JW | Approved | • `/map` 3열 가두리·순찰/Teleop API, `10.8V/11.0V` 상단 전압바 및 `foxglove-bridge.service` 자동 기동 |
-| `v1.4.5` | 26.11.18 | ROS2_JW | Approved | • `/map` `/api/map/hazard_zones` 위험구간 저장, `/api/nav_goal` 단일 WP 이동, `/api/nav_cancel` 브레이크<br>• E-STOP/모터 ON 복구, 주행 가능 배지 및 태블릿 UX 개선 |
-| `v1.4.6` | 26.11.18 | ROS2_JW | Approved | • `/` 기본 실시간 맵(`map.html`) 전환(`/dashboard` 분리), `WP`/`위험구간` 2-Tab<br>• 대시보드 3단 VLM 채팅창(`/api/vlm/ask` + TTS 연동) |
-| `v1.4.7` | 26.11.19 | ROS2_JW | Approved | • `/api/patrol` 선택 WP(`selected_indices`), `LOCALIZING`(`위치 찾기 중...`) 배지, `FOLLOWING`·순찰 목표 배지 우선순위 교정 |
-| `v1.4.8` | 26.11.20 | ROS2_JW | Approved | • 원본 JPEG 패스스루(`/video_feed`) + 브라우저 `<canvas>` YOLO 오버레이(`/api/yolo`, `yolo_overlay.js`)<br>• `IS_PI5_LOCAL` Pi 5(`<PI5_IP>:9999`) 듀얼 모드<br>• 지정순찰모드(`custom_order`) 및 `/map` 모바일 세로 스크롤 교정 |
-| `v1.4.9` | 26.11.23 | ROS2_JW | Approved | • `<canvas>` 바닥장애물(`/vision/floor_obstacles`)·제스처/ArUco 진행 배지 오버레이<br>• 👍 Nav2+자동순찰/✋ Nav2 종료 비동기 핸들러<br>• `🔌 현재 위치 충전소 지정`(`set_dock`) 및 OpenCR `NO_CONNECT` 시 상단 `🔴 OpenCR OFF` 교정 반영 |
-| `v1.4.10` | 26.11.24 | ROS2_JW | Approved | • Pi 5 `:9999` `jta-web-monitor.service` & `inner_webui_launch.sh` 레포 1:1 백업 경로 링크 동기화 |
-| **`v1.4.12`** | 26.11.24 | **ROS2_JW** | **Approved** | • 원자적 비상정지(`POST /api/estop`), 로컬 `/tailwind.js`(398KB) 100% 오프라인화, `Condition` 이벤트 기반 MJPEG, `mtime` 캐싱, SLAM `tf2_ros` 폴백, `IS_WEB_MASTER` 게이트<br>• `/api/yolo` 사람 카운트다운 HUD(`3s/30s/50s`), 실측 `/pi5/system_state`·`/jetson/system_state` 텔레메트리, Keepout `0.15m`·`turn_seq` 경합 방지 반영 |
-| `v2.0.0` | (예정) | ROS2_JW | 계획&nbsp;(Planned) | • 의자 다리 학습용 합성 이미지 생성 및 RTX 4070 VLM 오토 라벨링 수록 |
+| `v1.0.0` | 26-10-27 | ROS2_JW | Approved | • Docker GPU 패스스루, Gazebo 시간 충돌 해결 및 LLM 확장 분석서 제정 |
+| `v1.2.0` | 26-11-04 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` HUD 뷰어, 하이브리드 도커 런처 및 Zero-Dependency 원칙 수립 |
+| `v1.3.0` | 26-11-05 | ROS2_JW | Approved | • `:9999` WebUI 관제 서버(`ThreadingHTTPServer`) 및 비동기 MJPEG·텔레메트리 분리 |
+| `v1.3.1` | 26-11-05 | ROS2_JW | Approved | • 상주 웹 서비스(`:5555`, `:7777`, `:9999`, `:9418`) `systemd --user` 자동 부팅 명세 |
+| `v1.4.0` | 26-11-09 | ROS2_JW | Approved | • WebUI 실시간 모터 토크 제어(`POST /api/motor/torque`) 및 Pi 5 로컬 Nav2/SLAM 연동 |
+| `v1.4.1` | 26-11-16 | ROS2_JW | Approved | • WebUI PIN 인증 Nav2/SLAM 전환, 즉시 정지·`relocalize`·`full_reset` 및 대시보드 UX 개편 |
+| `v1.4.2` | 26-11-17 | ROS2_JW | Approved | • `/map` 3열 가두리·순찰/Teleop API, `10.8V/11.0V` 상단 전압바 및 `foxglove-bridge.service` 자동 기동 |
+| `v1.4.5` | 26-11-18 | ROS2_JW | Approved | • `/map` `/api/map/hazard_zones` 위험구간 저장, `/api/nav_goal` 단일 WP 이동, `/api/nav_cancel` 브레이크, E-STOP/모터 ON 복구, 주행 가능 배지 및 태블릿 UX 개선 |
+| `v1.4.6` | 26-11-18 | ROS2_JW | Approved | • `/` 기본 실시간 맵(`map.html`) 전환(`/dashboard` 분리), `WP`/`위험구간` 2-Tab, 대시보드 3단 VLM 채팅창(`/api/vlm/ask` + TTS 연동) |
+| `v1.4.7` | 26-11-19 | ROS2_JW | Approved | • `/api/patrol` 선택 WP(`selected_indices`), `LOCALIZING`(`위치 찾기 중...`) 배지, `FOLLOWING`·순찰 목표 배지 우선순위 교정 |
+| `v1.4.8` | 26-11-20 | ROS2_JW | Approved | • 원본 JPEG 패스스루(`/video_feed`) + 브라우저 `<canvas>` YOLO 오버레이(`/api/yolo`, `yolo_overlay.js`), `IS_PI5_LOCAL` Pi 5(`<PI5_IP>:9999`) 듀얼 모드, 지정순찰모드(`custom_order`) 및 `/map` 모바일 세로 스크롤 교정 |
+| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • `<canvas>` 바닥장애물(`/vision/floor_obstacles`)·제스처/ArUco 진행 배지 오버레이, 👍 Nav2+자동순찰/✋ Nav2 종료 비동기 핸들러, `🔌 현재 위치 충전소 지정`(`set_dock`) 및 OpenCR `NO_CONNECT` 시 상단 `🔴 OpenCR OFF` 교정 반영 |
+| `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • Pi 5 `:9999` `jta-web-monitor.service` & `inner_webui_launch.sh` 레포 1:1 백업 경로 링크 동기화 |
+| `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • 원자적 비상정지(`POST /api/estop`), 로컬 `/tailwind.js`(398KB) 100% 오프라인화, `Condition` 이벤트 기반 MJPEG, `mtime` 캐싱, SLAM `tf2_ros` 폴백, `IS_WEB_MASTER` 게이트, `/api/yolo` 사람 카운트다운 HUD(`3s/30s/50s`), 실측 `/pi5/system_state`·`/jetson/system_state` 텔레메트리, Keepout `0.15m`·`turn_seq` 경합 방지 반영 |
+| **`v1.4.13`** | 26-11-26 | **ROS2_JW** | **Approved** | • `/map` 좌표 디스플레이 상단 바닥 장애물 실시간 감도 슬라이더(`0%` 사용 안 함 기본값, `POST /api/floor/config` ↔ `/vision/floor_config`), `yolo_overlay.js` OFF 시 오버레이 숨김 및 Pi 5 독립 텔레그램 봇 브릿지(`jta_telegram_bot.py`, `GET /api/snapshot`) 반영 |
+| `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 의자 다리 학습용 합성 이미지 생성 및 RTX 4070 VLM 오토 라벨링 수록 |
 
 ---
 
@@ -38,21 +39,21 @@ flowchart LR
     classDef t2 fill:#312e81,stroke:#6366f1,stroke-width:2px,color:#e0e7ff,font-weight:bold;
     classDef t3 fill:#0c4a6e,stroke:#38bdf8,stroke-width:2px,color:#f0f9ff,font-weight:bold;
 
-    subgraph Tier1["🟢 Tier 1: RPi 5 (PI5_IP) & OpenCR"]
+    subgraph Tier1["🟢 Tier 1: RPi 5 (.18) & OpenCR"]
         direction TB
         RawCam["<b>카메라 영상</b><br>/camera/image_raw/compressed"]:::t1
         RawScan["<b>LiDAR 스캔</b><br>/scan (BEST_EFFORT)"]:::t1
         RawOdom["<b>오도메트리</b><br>/odom, /tf"]:::t1
     end
 
-    subgraph Tier2["🟣 Tier 2: Jetson Orin Nano (JETSON_IP)"]
+    subgraph Tier2["🟣 Tier 2: Jetson Orin Nano (.13)"]
         direction TB
         YoloAnnotated["<b>AI 인식 영상</b><br>/yolo/image_annotated"]:::t2
         YoloText["<b>객체 감지 JSON</b><br>/yolo/detections"]:::t2
         BrainCmd["<b>자율 제어</b><br>/cmd_vel"]:::t2
     end
 
-    subgraph Tier3["🔵 Tier 3: 관제 노트북 (LAPTOP_IP)"]
+    subgraph Tier3["🔵 Tier 3: 관제 노트북 (.11)"]
         direction TB
         RViz2["<b>RViz2 3D 디지털 트윈</b><br>• 로봇 URDF 3D 렌더링<br>• 라이다 점군 투영"]:::t3
         WebMon["<b>WebUI 관제 (:9999)</b><br>• MJPEG 뷰어 & 텔레메트리"]:::t3
@@ -78,7 +79,7 @@ flowchart LR
 | **RAM (메모리)** | **48 GB DDR5** (가용 **43 GiB**) | • 대규모 SLAM 지도 데이터 및 장시간 ROS 2 Bag 로깅 시 메모리 부족 원천 방지<br>• 향후 로봇 자연어 제어를 위한 온디바이스 LLM(7B~14B 모델)을 여유롭게 적재할 수 있는 풍부한 용량 확보 |
 | **GPU** | **NVIDIA GeForce RTX 4070 Laptop (8GB GDDR6)** | • RViz2의 수천 개 3D 포인트 클라우드, 메시 모델, 고주기 카메라 텍스처를 60 FPS 이상으로 하드웨어 렌더링<br>• 도커 컨테이너 내부로 GPU를 오프로딩하여 부드러운 HMI 사용자 경험 제공 |
 | **스토리지** | Micron 512GB NVMe SSD (여유 **233 GB**) | • 초당 수백 MB에 달하는 센서 로깅(Bag) 시 스토리지 쓰기 버퍼 병목 없는 초고속 I/O 보장 |
-| **네트워크** | Wi-Fi 6 / 6E 무선 어댑터 | • 5GHz 저간섭 대역을 활용하여 RPi5(`<PI5_IP>`) 및 Jetson(`<JETSON_IP>`)과 2ms 미만의 핑 레이턴시로 1:1 유니캐스트 연결 유지 |
+| **네트워크** | Wi-Fi 6 / 6E 무선 어댑터 | • 5GHz 저간섭 대역을 활용하여 RPi5(18) 및 Jetson(13)과 2ms 미만의 핑 레이턴시로 1:1 유니캐스트 연결 유지 |
 
 ---
 
@@ -134,13 +135,13 @@ docker run -it --rm \
 
 | 토픽명 | 송신원 (Source) | 노트북에서의 처리 및 시각화 (Visualization) |
 | :--- | :--- | :--- |
-| **`/camera/image_raw/compressed`** | 라즈베리파이 5 (`<PI5_IP>`) | WebUI / Lichtblick / RViz2: 640x480 JPEG(Q90) 15 FPS 실시간 전방 카메라 스트림 (`/camera/image_raw` On-Demand) |
-| **`/yolo/image_annotated`** | Jetson Orin Nano (`<JETSON_IP>`) | RViz2 `Image` 디스플레이: GPU 가속 바운딩 박스가 그려진 AI 인식 결과 영상 |
-| **`/yolo/detections`** | Jetson Orin Nano (`<JETSON_IP>`) | WebUI `<canvas>` 오버레이(`/api/yolo`, 사람 카운트다운 HUD) 및 텍스트 모니터링 |
-| **`/vision/floor_obstacles`, `/gesture/state`** | Jetson Orin Nano (`<JETSON_IP>`) | WebUI `<canvas>` 바닥장애물 마커 및 ArUco/한손 제스처 진행 배지 표출 |
-| **`/pi5/system_state`, `/jetson/system_state`** | Pi 5 (`<PI5_IP>`) / Jetson (`<JETSON_IP>`) | WebUI 대시보드 실측 `vcgencmd get_throttled`(Pi 5) · RAM/Swap/온도(Jetson) 실시간 표출 |
-| **`/scan`** | 라즈베리파이 5 (`<PI5_IP>`) | RViz2 / WebUI 2D 맵(`tf2` SLAM 폴백): 360도 2D 레이저 점군 뷰 |
-| **`/odom`, `/tf`** | 라즈베리파이 5 (`<PI5_IP>`) | RViz2 `RobotModel` & `TF`: 로봇의 실시간 3D 자세 및 주행 궤적 표출 |
+| **`/camera/image_raw/compressed`** | 라즈베리파이 5 (`.18`) | WebUI / Lichtblick / RViz2: 640x480 JPEG(Q90) 15 FPS 실시간 전방 카메라 스트림 (`/camera/image_raw` On-Demand) |
+| **`/yolo/image_annotated`** | Jetson Orin Nano (`.13`) | RViz2 `Image` 디스플레이: GPU 가속 바운딩 박스가 그려진 AI 인식 결과 영상 |
+| **`/yolo/detections`** | Jetson Orin Nano (`.13`) | WebUI `<canvas>` 오버레이(`/api/yolo`, 사람 카운트다운 HUD) 및 텍스트 모니터링 |
+| **`/vision/floor_obstacles`, `/gesture/state`** | Jetson Orin Nano (`.13`) | WebUI `<canvas>` 바닥장애물 마커 및 ArUco/한손 제스처 진행 배지 표출 |
+| **`/pi5/system_state`, `/jetson/system_state`** | Pi 5 (`.18`) / Jetson (`.13`) | WebUI 대시보드 실측 `vcgencmd get_throttled`(Pi 5) · RAM/Swap/온도(Jetson) 실시간 표출 |
+| **`/scan`** | 라즈베리파이 5 (`.18`) | RViz2 / WebUI 2D 맵(`tf2` SLAM 폴백): 360도 2D 레이저 점군 뷰 |
+| **`/odom`, `/tf`** | 라즈베리파이 5 (`.18`) | RViz2 `RobotModel` & `TF`: 로봇의 실시간 3D 자세 및 주행 궤적 표출 |
 | **`/cmd_vel`** | 관제 노트북 (노트북 직접 발행) | `teleop_twist_keyboard`를 통한 비상 원격 수동 주행 제어 |
 
 ---
@@ -155,14 +156,30 @@ docker run -it --rm \
 
 ---
 
-## 7. 🌐 노트북(Tier 3) 상주 웹 서비스 및 무인 자동화 인프라
+## 7. 🎯 면접관 기술 질문 대비 Q&A (Technical Interview Questions)
 
-관제 노트북은 단일 RViz2 뷰어에 국한되지 않고, 개발 현장과 원격 관제를 동시에 지원하는 **3대 핵심 웹 서비스 및 Git 네트워크 데몬**을 호스트 `systemd --user` 데몬(`Linger=yes`)을 통해 24시간 무인 가동합니다:
+### Q1. "관제 PC에서 RViz2 화면이 깜빡이거나 10초씩 지연되던 문제는 어떻게 해결했습니까?"
+> **답변 핵심**:
+> Gazebo 시뮬레이터가 발행하는 가상 시간(`/clock`)과 실하드웨어 센서의 현실 시간(Wall-clock Time)이 충돌하여 TF 버퍼의 시간 역전 오류가 발생한 것이 원인이었습니다. Gazebo 프로세스를 완전히 제거한 실로봇 전용 런처(`ros2basic.sh`)를 구축하고 `use_sim_time`을 비활성화하여 현실 시간으로 동기화함으로써 문제를 완벽히 해결했습니다.
+
+### Q2. "Linux Mint 호스트 환경에서 ROS 2 Humble을 Docker로 구동하면서 3D 하드웨어 가속을 어떻게 구현했습니까?"
+> **답변 핵심**:
+> Linux Mint 22.3(Ubuntu 24.04 기반)과 ROS 2 Humble(Ubuntu 22.04 기반) 간의 종속성 문제를 Docker로 격리하면서, 컨테이너 실행 시 `--gpus all`과 `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` 환경변수를 전달하여 외장 RTX 4070 GPU의 OpenGL 파이프라인을 RViz2로 직접 오프로딩했습니다.
+
+### Q3. "3개 기기(RPi5 - Jetson - Laptop) 간의 통신 안정성을 위해 어떤 DDS 설정을 적용했습니까?"
+> **답변 핵심**:
+> 공유기 환경의 멀티캐스트 패킷 유실을 막기 위해 3대 기기 모두에 `config/cyclonedds.xml` (`rmw_cyclonedds_cpp`, `<LAN_SUBNET>` 대역 고정)을 구성하여 `<LAPTOP_IP>`, `<JETSON_IP>`, `<PI5_IP>`의 IP를 직접 지정한 1:1 유니캐스트 피어링을 구축하고, `ROS_DOMAIN_ID=30`으로 통신 도메인을 격리했습니다.
+
+---
+
+## 8. 🌐 상주 웹 서비스 및 무인 자동화 인프라 (Pi 5 `:9999` + 노트북)
+
+관제 WebUI(`:9999`)는 **Pi 5 시스템 데몬(`/etc/systemd/system/jta-web-monitor.service`)**으로 24시간 독립 가동하며, 개발·관제 보조 3종 데몬은 관제 노트북 호스트 `systemd --user` 데몬(`Linger=yes`)으로 상주 가동합니다:
 
 | 포트 | 서비스명 | systemd 유닛 / 실행 파일 | 엔지니어링 역할 및 주요 기능 |
 | :---: | :---: | :--- | :--- |
-| **`:5555`** | **Git&nbsp;Web&nbsp;Viewer** | `git-web-viewer.service`<br>[`~/.local/bin/git_web_viewer.py`](file://~/.local/bin/git_web_viewer.py) | • **깃 커밋 & 브랜치 시각화**: `ros2_JTA` 전체 커밋 히스토리 및 브랜치 분기점 웹 뷰어<br>• **코드 Diff 및 파일 트리**: 브라우저에서 작업 변경점 및 소스 코드 실시간 열람 |
-| **`:7777`** | **Markdown&nbsp;Docs&nbsp;Viewer** | `md-viewer.service`<br>[`~/.local/bin/md_viewer.py`](file://~/.local/bin/md_viewer.py) | • **프로젝트 문서화 포털**: `docs/1_master/` · `docs/2_tiers/` 전체 명세서 렌더링<br>• **작업 일지 뷰어**: `docs/3_daily_review/` 일일 개발 일지 목차 및 내용 탐색 |
-| **`:9999`** | **JTA&nbsp;WebUI** | Pi 5 [`src/pi5/scripts/jta-web-monitor.service`](../../../src/pi5/scripts/jta-web-monitor.service) (`User=<PI_USER>`, `Restart=always`, `RestartSec=5`, `ExecStartPre`/`ExecStopPost` 포트 정리 ➔ [`src/pi5/scripts/inner_webui_launch.sh`](../../../src/pi5/scripts/inner_webui_launch.sh) Distrobox `humble` + CycloneDDS ➔ `~/jta_web/web_monitor_server.py`)<br>[`src/laptop/web/web_monitor_server.py`](../../../src/laptop/web/web_monitor_server.py) | • **Pi 5(`:9999`) 독립 호스팅 & 100% 오프라인 동작 (`v1.4.12`)**: 외부 CDN 제거 후 로컬 `/tailwind.js`(398KB) 서빙, `IS_WEB_MASTER` 게이트로 Pi 5/노트북 듀얼 WebUI 제스처 중복 충돌 차단<br>• **고성능 스트리밍 & `<canvas>` HUD**: `threading.Condition` 이벤트 기반 원본 JPEG 패스스루(`/video_feed`) + `mtime` 파일 캐싱 + `/api/yolo` (`yolo_overlay.js`: YOLO 박스 + 바닥장애물 + ArUco/제스처 진행 배지 + **사람 감지 카운트다운 HUD `3s/30s/50s`**)<br>• **원자적 안전 제어 & SLAM/맵 정합**: `POST /api/estop` 원자적 비상정지(순찰·Nav2 취소 + `/cmd_vel=0` ×5 + 토크 OFF), `nav2_start`/`slam_start` 사전 정지, `tf2_ros`(`map->base_footprint`) SLAM 실시간 위치/라이다 폴백, Keepout 선분 폭 `0.15m` 정합, `turn_seq` 선회-주행 경합 방지<br>• **3.0초 Watchdog & 실측 텔레메트리**: OpenCR `NO_CONNECT` 전환 시 즉시 `🔴 OpenCR OFF` 초기화, `/pi5/system_state`(실측 `vcgencmd get_throttled` hex·한국어 라벨) 및 `/jetson/system_state`(실측 RAM/Swap/온도) 표출 |
-| **`:9418`** | **Git&nbsp;Network&nbsp;Daemon** | `git-daemon.service`<br>`/usr/lib/git-core/git-daemon` | • **로봇 기기 간 무인 Git 동기화**: Pi 5(`<PI5_IP>`)와 Jetson(`<JETSON_IP>`)에서 계정 비밀번호 없이 초고속 `git clone / pull` 지원 |
+| **`:5555`** | **Git Web Viewer** | `git-web-viewer.service`<br>[`~/.local/bin/git_web_viewer.py`](file://~/.local/bin/git_web_viewer.py) | • **깃 커밋 & 브랜치 시각화**: `ros2_JTA` 전체 커밋 히스토리 및 브랜치 분기점 웹 뷰어<br>• **코드 Diff 및 파일 트리**: 브라우저에서 작업 변경점 및 소스 코드 실시간 열람 |
+| **`:7777`** | **Markdown Docs Viewer** | `md-viewer.service`<br>[`~/.local/bin/md_viewer.py`](file://~/.local/bin/md_viewer.py) | • **프로젝트 문서화 포털**: `docs/1_master/` · `docs/2_tiers/` · `docs/4_career/` 전체 명세서 렌더링<br>• **작업 일지 뷰어**: `docs/3_daily_review/` 일일 개발 일지 목차 및 내용 탐색 |
+| **`:9999`** | **JTA WebUI** | Pi 5 [`src/pi5/scripts/jta-web-monitor.service`](../../../src/pi5/scripts/jta-web-monitor.service) (`User=<PI_USER>`, `Restart=always`, `RestartSec=5`, `ExecStartPre`/`ExecStopPost` 포트 정리 ➔ [`src/pi5/scripts/inner_webui_launch.sh`](../../../src/pi5/scripts/inner_webui_launch.sh) Distrobox `humble` + CycloneDDS ➔ `~/jta_web/web_monitor_server.py`)<br>[`src/laptop/web/web_monitor_server.py`](../../../src/laptop/web/web_monitor_server.py) | • **Pi 5(`:9999`) 독립 호스팅 & 100% 오프라인 동작 (`v1.4.12`)**: 외부 CDN 제거 후 로컬 `/tailwind.js`(398KB) 서빙, `IS_WEB_MASTER` 게이트로 Pi 5/노트북 듀얼 WebUI 제스처 중복 충돌 차단<br>• **고성능 스트리밍 & `<canvas>` HUD**: `threading.Condition` 이벤트 기반 원본 JPEG 패스스루(`/video_feed`) + `mtime` 파일 캐싱 + `/api/yolo` (`yolo_overlay.js`: YOLO 박스 + 바닥장애물 + ArUco/제스처 진행 배지 + **사람 감지 카운트다운 HUD `3s/30s/50s`**)<br>• **원자적 안전 제어 & SLAM/맵 정합**: `POST /api/estop` 원자적 비상정지(순찰·Nav2 취소 + `/cmd_vel=0` ×5 + 토크 OFF), `nav2_start`/`slam_start` 사전 정지, `tf2_ros`(`map->base_footprint`) SLAM 실시간 위치/라이다 폴백, Keepout 선분 폭 `0.15m` 정합, `turn_seq` 선회-주행 경합 방지<br>• **3.0초 Watchdog & 실측 텔레메트리**: OpenCR `NO_CONNECT` 전환 시 즉시 `🔴 OpenCR OFF` 초기화, `/pi5/system_state`(실측 `vcgencmd get_throttled` hex·한국어 라벨) 및 `/jetson/system_state`(실측 RAM/Swap/온도) 표출 |
+| **`:9418`** | **Git Network Daemon** | `git-daemon.service`<br>`/usr/lib/git-core/git-daemon` | • **로봇 기기 간 무인 Git 동기화**: 라즈베리파이(`18`)와 젯슨(`13`)에서 계정 비밀번호 없이 초고속 `git clone / pull` 지원 |
 

@@ -202,7 +202,9 @@ class FloorObstacleNode(Node):
     def __init__(self):
         super().__init__('floor_obstacle_node')
 
-        # 캘리브레이션 및 감도 파라미터 (현장 튜닝 가능)
+        # 캘리브레이션 및 감도 파라미터 (현장 튜닝 가능, 기본값: 사용 안 함)
+        self.declare_parameter('enabled', False)
+        self.declare_parameter('sensitivity', 0)
         self.declare_parameter('cam_height', 0.145)
         self.declare_parameter('cam_pitch_deg', 0.0)
         self.declare_parameter('cam_x_offset', 0.06)
@@ -234,6 +236,11 @@ class FloorObstacleNode(Node):
         self.beam_hold_sec = max(0.0, float(self.get_parameter('beam_hold_sec').value))
         self.lateral_padding_m = max(0.0, float(self.get_parameter('lateral_padding_m').value))
         self.frame_id = str(self.get_parameter('frame_id').value)
+
+        self.enabled = bool(self.get_parameter('enabled').value)
+        init_sens = int(self.get_parameter('sensitivity').value)
+        self.sensitivity = max(0, min(100, init_sens if self.enabled else 0))
+        self.enabled = self.sensitivity > 0
 
         # LaserScan 스펙 (전방 ±33°, 1° 간격, 67빔)
         self.angle_min = -0.58
@@ -277,14 +284,77 @@ class FloorObstacleNode(Node):
             self.yolo_callback,
             10,
         )
+        self.sub_floor_config = self.create_subscription(
+            String,
+            '/vision/floor_config',
+            self.floor_config_callback,
+            10,
+        )
 
         self.processing = False
         self.frame_count = 0
+        if self.enabled:
+            self.apply_sensitivity(self.sensitivity)
         self.get_logger().info(
-            ">>> [FloorObstacle] 전 구간 상시 바닥 장애물 감지 노드 기동 완료 "
-            f"(frame_id={self.frame_id}, ROI_top={self.detector.roi_top_ratio:.2f}, "
-            f"confirm={self.confirm_frames}f -> /vision/scan)"
+            ">>> [FloorObstacle] 바닥 장애물 감지 노드 기동 완료 "
+            f"(enabled={self.enabled}, sensitivity={self.sensitivity}%, "
+            f"frame_id={self.frame_id}, ROI_top={self.detector.roi_top_ratio:.2f} -> /vision/scan)"
         )
+
+    def apply_sensitivity(self, sensitivity: int):
+        """감도(0=사용안함, 1~100=둔감~민감)를 OpenCV/확정 프레임 임계값으로 매핑."""
+        sens = max(0, min(100, int(sensitivity)))
+        self.sensitivity = sens
+        if sens == 0:
+            self.enabled = False
+            self.beam_hits.fill(0)
+            self.beam_hold_until.fill(0.0)
+            self.beam_hold_dist.fill(self.clear_range)
+            return
+
+        self.enabled = True
+        if sens <= 50:
+            t = (sens - 1) / 49.0
+            chroma = 28.0 - t * 10.0   # 28.0 -> 18.0
+            luma = 56.0 - t * 18.0     # 56.0 -> 38.0
+            area = 1100.0 - t * 450.0  # 1100 -> 650
+        else:
+            t = (sens - 50) / 50.0
+            chroma = 18.0 - t * 8.0    # 18.0 -> 10.0
+            luma = 38.0 - t * 16.0     # 38.0 -> 22.0
+            area = 650.0 - t * 350.0   # 650 -> 300
+
+        if sens <= 30:
+            confirm = 5
+        elif sens <= 70:
+            confirm = 4
+        elif sens <= 90:
+            confirm = 3
+        else:
+            confirm = 2
+
+        self.detector.chroma_thresh = round(chroma, 2)
+        self.detector.luma_thresh = round(luma, 2)
+        self.detector.min_area_px = int(round(area))
+        self.confirm_frames = confirm
+
+    def floor_config_callback(self, msg: String):
+        try:
+            data = json.loads(msg.data)
+            if "sensitivity" in data:
+                sens = int(data["sensitivity"])
+            elif data.get("enabled") is False:
+                sens = 0
+            else:
+                sens = 50
+            self.apply_sensitivity(sens)
+            self.get_logger().info(
+                f"[FloorObstacle] 실시간 설정 변경: enabled={self.enabled}, sensitivity={self.sensitivity}% "
+                f"(chroma={self.detector.chroma_thresh}, luma={self.detector.luma_thresh}, "
+                f"area={self.detector.min_area_px}, confirm={self.confirm_frames}f)"
+            )
+        except Exception as e:
+            self.get_logger().warn(f"[FloorObstacle] 설정 수신 오류: {e}")
 
     def yolo_callback(self, msg: String):
         try:
@@ -347,11 +417,43 @@ class FloorObstacleNode(Node):
         scan.ranges = confirmed_ranges.tolist()
         return scan, int(np.sum(newly_confirmed | active_hold))
 
+    def _publish_clear_state(self, stamp):
+        """사용 안 함(OFF) 상태일 때 OpenCV 연산을 생략하고 클리어 스캔 및 상태 JSON만 발행."""
+        scan = LaserScan()
+        scan.header.stamp = stamp
+        scan.header.frame_id = self.frame_id
+        scan.angle_min = self.angle_min
+        scan.angle_max = self.angle_min + (self.num_beams - 1) * self.angle_increment
+        scan.angle_increment = self.angle_increment
+        scan.time_increment = 0.0
+        scan.scan_time = 0.066
+        scan.range_min = self.range_min
+        scan.range_max = self.range_max
+        scan.ranges = [self.clear_range] * self.num_beams
+        self.pub_scan.publish(scan)
+
+        floor_msg = String()
+        floor_msg.data = json.dumps({
+            "enabled": False,
+            "sensitivity": 0,
+            "image_size": [640, 480],
+            "roi_top_ratio": round(self.detector.roi_top_ratio, 3),
+            "confirmed_beams": 0,
+            "min_dist": None,
+            "boxes": [],
+        })
+        self.pub_floor_json.publish(floor_msg)
+
     def image_callback(self, msg: CompressedImage):
         if self.processing:
             return
         self.processing = True
         try:
+            stamp = self.get_clock().now().to_msg()
+            if not self.enabled:
+                self._publish_clear_state(stamp)
+                return
+
             np_arr = np.frombuffer(msg.data, dtype=np.uint8)
             bgr = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
             if bgr is None:
@@ -365,7 +467,6 @@ class FloorObstacleNode(Node):
             )
 
             # 현재 노드 시각으로 스탬프 (Pi5-Jetson 클록 편차에 의한 TF extrapolation 방지)
-            stamp = self.get_clock().now().to_msg()
             scan_msg, hit_beams = self._build_scan_msg(points_xy, stamp)
             self.pub_scan.publish(scan_msg)
 
@@ -385,6 +486,8 @@ class FloorObstacleNode(Node):
                 })
             floor_msg = String()
             floor_msg.data = json.dumps({
+                "enabled": True,
+                "sensitivity": int(self.sensitivity),
                 "image_size": [int(img_w), int(img_h)],
                 "roi_top_ratio": round(self.detector.roi_top_ratio, 3),
                 "confirmed_beams": int(hit_beams),

@@ -192,9 +192,9 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- [우측 3열] 3-Tier & OpenCR 4행 세로 정렬 (고정 높이 내 컴팩트) -->
+      <!-- [우측 3열] 3-Tier & OpenCR 4행 세로 정렬 (스크롤 없이 전체 노출) -->
       <!-- ========================================================= -->
-      <section class="lg:col-span-3 flex flex-col gap-1.5 lg:h-[495px] overflow-y-auto pr-0.5">
+      <section class="lg:col-span-3 flex flex-col gap-2">
 
         <!-- 카드 1: Jetson Orin Nano (Tier 2 AI 엔진) -->
         <div id="jetson-card" class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 shadow-md space-y-2 transition-all">
@@ -686,7 +686,7 @@
       } finally {
         setTimeout(() => {
           btn.disabled = false;
-          label.textContent = '비상 정지 (E-STOP · 모터 즉시 차단)';
+          label.textContent = '비상 정지 (E-STOP)';
           fetchHealthData();
         }, 1500);
       }
@@ -734,14 +734,14 @@
         const result = await res.json();
         if (result.success) {
           label.textContent = '🔊 브리핑 발화 중!';
-          setTimeout(() => { label.textContent = 'VLM 상황 브리핑'; }, 3000);
+          setTimeout(() => { label.textContent = 'VLM 브리핑'; }, 3000);
         } else {
           alert('브리핑 요청 실패: ' + (result.message || '응답 오류'));
-          label.textContent = 'VLM 상황 브리핑';
+          label.textContent = 'VLM 브리핑';
         }
       } catch (e) {
         alert('통신 오류: ' + e);
-        label.textContent = 'VLM 상황 브리핑';
+        label.textContent = 'VLM 브리핑';
       } finally {
         btn.disabled = false;
         btn.style.opacity = '1.0';
