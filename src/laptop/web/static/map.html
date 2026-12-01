@@ -131,8 +131,12 @@
             ⏹️ SLAM 종료
           </button>
           <button id="btn-relocalize" onclick="stopNavModeNow('relocalize')"
-                  class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600/90 hover:bg-amber-500 text-white active:scale-95 transition border border-amber-500 shadow">
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600/90 hover:bg-amber-500 text-white active:scale-95 transition border border-amber-500 shadow">
             🎯 위치 찾기
+          </button>
+          <button id="btn-odom-reset" onclick="stopNavModeNow('odom_reset')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600/90 hover:bg-indigo-500 text-white active:scale-95 transition border border-indigo-500 shadow">
+            🧭 Odom 0° 초기화
           </button>
         </div>
       </div>
@@ -282,6 +286,36 @@
                   class="w-full px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-700/90 hover:bg-emerald-600 text-white active:scale-95 transition border border-emerald-500 shadow">
             💾 위험구간 저장 및 Nav2 적용
           </button>
+
+          <div class="pt-2 border-t border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-300">🖌️ 맵 노이즈 편집</span>
+              <select id="map-brush-size" onchange="mapBrushRadius = Number(this.value) || 2"
+                      class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-[10px] text-slate-200 font-mono">
+                <option value="1">1px</option>
+                <option value="2" selected>2px</option>
+                <option value="4">4px</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-map-erase" onclick="toggleHazardMode('erase_free')"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition border border-slate-600 shadow">
+                🧹 지우개 (빈공간)
+              </button>
+              <button id="btn-map-wall" onclick="toggleHazardMode('draw_wall')"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-cyan-800/80 text-cyan-300 active:scale-95 transition border border-cyan-700/60 shadow">
+                🧱 벽 그리기
+              </button>
+              <button id="btn-map-brush-undo" onclick="undoMapBrush()"
+                      class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 active:scale-95 transition border border-slate-600 shadow">
+                ↩️ 브러시 취소
+              </button>
+              <button id="btn-map-brush-save" onclick="saveMapEdits()"
+                      class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-sky-700/90 hover:bg-sky-600 text-white active:scale-95 transition border border-sky-500 shadow">
+                💾 맵 편집 저장
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -520,8 +554,15 @@
     let hazardZones = [];
     let detectionZones = [];
     let hazardDirty = false;
-    let hazardEditMode = null; // null | 'keepout' | 'speed' | 'detect'
+    let hazardEditMode = null; // null | 'keepout' | 'speed' | 'detect' | 'erase_free' | 'draw_wall'
     let hazardDraft = null;
+    let mapBrushStrokes = [];
+    let mapBrushDraft = null;
+    let mapBrushRadius = 2;
+
+    function isBrushMode(mode) {
+      return mode === 'erase_free' || mode === 'draw_wall';
+    }
 
     function updateHazardUI(msg) {
       const cntEl = document.getElementById('hz-count-text');
@@ -529,13 +570,17 @@
       const btnK = document.getElementById('btn-hz-keepout');
       const btnS = document.getElementById('btn-hz-speed');
       const btnD = document.getElementById('btn-hz-detect');
+      const btnE = document.getElementById('btn-map-erase');
+      const btnW = document.getElementById('btn-map-wall');
       if (cntEl) cntEl.textContent = String(hazardZones.length + detectionZones.length);
       if (msgEl) {
         if (msg) msgEl.textContent = msg;
         else if (hazardEditMode === 'keepout') msgEl.textContent = '드래그로 가상벽 그리기';
         else if (hazardEditMode === 'speed') msgEl.textContent = '드래그로 서행(40%) 박스';
         else if (hazardEditMode === 'detect') msgEl.textContent = '드래그로 사람탐지 구역';
-        else msgEl.textContent = hazardDirty ? '미저장 변경 있음' : '지도 이동 모드';
+        else if (hazardEditMode === 'erase_free') msgEl.textContent = '드래그로 노이즈 지우기';
+        else if (hazardEditMode === 'draw_wall') msgEl.textContent = '드래그로 벽 그리기';
+        else msgEl.textContent = (hazardDirty || mapBrushStrokes.length > 0) ? '미저장 변경 있음' : '지도 이동 모드';
       }
       if (btnK) btnK.className = hazardEditMode === 'keepout'
         ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white ring-2 ring-rose-300 transition border border-rose-400 shadow'
@@ -546,7 +591,48 @@
       if (btnD) btnD.className = hazardEditMode === 'detect'
         ? 'col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white ring-2 ring-blue-300 transition border border-blue-400 shadow'
         : 'col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-blue-700/80 text-blue-300 active:scale-95 transition border border-blue-700/60 shadow';
+      if (btnE) btnE.className = hazardEditMode === 'erase_free'
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-950 ring-2 ring-white transition border border-white shadow'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition border border-slate-600 shadow';
+      if (btnW) btnW.className = hazardEditMode === 'draw_wall'
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 ring-2 ring-cyan-200 transition border border-cyan-300 shadow'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-cyan-800/80 text-cyan-300 active:scale-95 transition border border-cyan-700/60 shadow';
       canvas.style.cursor = hazardEditMode ? 'crosshair' : 'grab';
+    }
+
+    function undoMapBrush() {
+      if (mapBrushStrokes.length === 0) return;
+      mapBrushStrokes.pop();
+      updateHazardUI();
+      draw();
+    }
+
+    async function saveMapEdits() {
+      if (mapBrushStrokes.length === 0) {
+        updateHazardUI('편집된 브러시 없음');
+        return;
+      }
+      updateHazardUI('맵 편집 저장 중...');
+      try {
+        const res = await fetch('/api/map/edit_pgm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ strokes: mapBrushStrokes })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          mapBrushStrokes = [];
+          mapBrushDraft = null;
+          hazardEditMode = null;
+          updateHazardUI(data.message || '맵 편집 저장 완료');
+          pollMapState();
+        } else {
+          updateHazardUI(data.message || '맵 편집 저장 실패');
+        }
+      } catch (e) {
+        updateHazardUI('서버 통신 오류');
+      }
+      draw();
     }
 
     function toggleHazardMode(mode) {
@@ -679,6 +765,32 @@
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(mapImg, offsetX, offsetY, mapState.width * scale, mapState.height * scale);
 
+      // 맵 브러시 미저장 편집 프리뷰
+      const allStrokes = mapBrushDraft ? [...mapBrushStrokes, mapBrushDraft] : mapBrushStrokes;
+      for (const st of allStrokes) {
+        if (!st.pts || st.pts.length === 0) continue;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = st.mode === 'erase_free' ? '#e2e8f0' : '#0f172a';
+        ctx.fillStyle = ctx.strokeStyle;
+        const lw = Math.max(1, (st.r * 2 - 1) * scale);
+        ctx.lineWidth = lw;
+        if (st.pts.length === 1) {
+          ctx.beginPath();
+          ctx.arc(offsetX + st.pts[0][0] * scale, offsetY + st.pts[0][1] * scale, lw / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(offsetX + st.pts[0][0] * scale, offsetY + st.pts[0][1] * scale);
+          for (let i = 1; i < st.pts.length; i++) {
+            ctx.lineTo(offsetX + st.pts[i][0] * scale, offsetY + st.pts[i][1] * scale);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // 위험구간 (가상벽 + 서행존) & 사람탐지 구역
       for (const z of hazardZones) drawHazardShape(z, false);
       for (const z of detectionZones) drawHazardShape(z, false);
@@ -783,6 +895,15 @@
     }, { passive: false });
 
     canvas.addEventListener('pointerdown', (e) => {
+      if (isBrushMode(hazardEditMode) && mapState && mapState.width > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const px = (e.clientX - rect.left - offsetX) / scale;
+        const py = (e.clientY - rect.top - offsetY) / scale;
+        mapBrushDraft = { mode: hazardEditMode, r: mapBrushRadius, pts: [[Number(px.toFixed(2)), Number(py.toFixed(2))]] };
+        canvas.setPointerCapture(e.pointerId);
+        draw();
+        return;
+      }
       if (hazardEditMode && mapState && mapState.width > 0) {
         const rect = canvas.getBoundingClientRect();
         const [wx, wy] = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
@@ -803,6 +924,14 @@
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove', (e) => {
+      if (mapBrushDraft && isBrushMode(hazardEditMode)) {
+        const rect = canvas.getBoundingClientRect();
+        const px = (e.clientX - rect.left - offsetX) / scale;
+        const py = (e.clientY - rect.top - offsetY) / scale;
+        mapBrushDraft.pts.push([Number(px.toFixed(2)), Number(py.toFixed(2))]);
+        draw();
+        return;
+      }
       if (hazardDraft && hazardEditMode) {
         const rect = canvas.getBoundingClientRect();
         const [wx, wy] = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
@@ -817,6 +946,13 @@
       draw();
     });
     canvas.addEventListener('pointerup', () => {
+      if (mapBrushDraft && isBrushMode(hazardEditMode)) {
+        mapBrushStrokes.push(mapBrushDraft);
+        mapBrushDraft = null;
+        updateHazardUI();
+        draw();
+        return;
+      }
       if (hazardDraft && hazardEditMode) {
         const dist = Math.hypot(hazardDraft.x2 - hazardDraft.x1, hazardDraft.y2 - hazardDraft.y1);
         if (dist >= 0.05) {
@@ -842,6 +978,7 @@
     canvas.addEventListener('pointercancel', () => {
       isDragging = false;
       hazardDraft = null;
+      mapBrushDraft = null;
       draw();
     });
 
@@ -1058,7 +1195,10 @@
     function updateYoloZoneUI(zoneState) {
       const badge = document.getElementById('yolo-zone-badge');
       if (!badge) return;
-      if (!zoneState || !zoneState.has_zones) {
+      if (zoneState && zoneState.slam_lock) {
+        badge.className = 'px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold truncate';
+        badge.textContent = '🗺️ 사람탐지: SLAM 중 OFF';
+      } else if (!zoneState || !zoneState.has_zones) {
         badge.className = 'px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 font-semibold truncate';
         badge.textContent = '👤 사람탐지: 상시 ON';
       } else if (zoneState.active) {
@@ -1537,13 +1677,21 @@
 
     async function stopNavModeNow(action) {
       const resetBtn = (action === 'full_reset') ? document.getElementById('btn-full-reset') : null;
+      const odomBtn = (action === 'odom_reset') ? document.getElementById('btn-odom-reset') : null;
       const defaultResetClass = 'w-full px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-rose-950/70 text-rose-300 hover:text-rose-200 active:scale-95 transition border border-rose-700/60 shadow flex items-center justify-center gap-1.5';
       const defaultResetHtml = '🔄 주행 전체 초기화 (모터 정지 · 브릿지 재기동)';
+      const defaultOdomClass = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600/90 hover:bg-indigo-500 text-white active:scale-95 transition border border-indigo-500 shadow';
+      const defaultOdomHtml = '🧭 Odom 0° 초기화';
 
       if (resetBtn) {
         resetBtn.disabled = true;
         resetBtn.className = 'w-full px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white border border-rose-400 shadow animate-pulse flex items-center justify-center gap-1.5';
         resetBtn.textContent = '🔴 주행 전체 초기화 진행 중...';
+      }
+      if (odomBtn) {
+        odomBtn.disabled = true;
+        odomBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500 text-white border border-indigo-300 shadow animate-pulse';
+        odomBtn.textContent = '⏳ Odom 초기화 중...';
       }
 
       try {
@@ -1555,6 +1703,9 @@
         const data = await res.json();
         if (res.ok && data.success) {
           updateNavModeUI(action === 'relocalize' ? 'LOCALIZING' : 'IDLE');
+          if (data.message && (data.message.includes('실패') || data.message.includes('예외'))) {
+            alert(data.message);
+          }
           if (resetBtn) {
             resetBtn.className = 'w-full px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-400 shadow flex items-center justify-center gap-1.5';
             resetBtn.textContent = '✅ 주행 전체 초기화 완료';
@@ -1564,12 +1715,28 @@
               resetBtn.textContent = defaultResetHtml;
             }, 2500);
           }
+          if (odomBtn) {
+            setTimeout(() => {
+              odomBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-400 shadow';
+              odomBtn.textContent = '✅ Odom 0° 완료';
+              setTimeout(() => {
+                odomBtn.disabled = false;
+                odomBtn.className = defaultOdomClass;
+                odomBtn.textContent = defaultOdomHtml;
+              }, 2000);
+            }, 5000);
+          }
           setTimeout(pollMapState, 1200);
         } else {
           if (resetBtn) {
             resetBtn.disabled = false;
             resetBtn.className = defaultResetClass;
             resetBtn.textContent = defaultResetHtml;
+          }
+          if (odomBtn) {
+            odomBtn.disabled = false;
+            odomBtn.className = defaultOdomClass;
+            odomBtn.textContent = defaultOdomHtml;
           }
           alert(data.message || '요청 실패');
         }
@@ -1578,6 +1745,11 @@
           resetBtn.disabled = false;
           resetBtn.className = defaultResetClass;
           resetBtn.textContent = defaultResetHtml;
+        }
+        if (odomBtn) {
+          odomBtn.disabled = false;
+          odomBtn.className = defaultOdomClass;
+          odomBtn.textContent = defaultOdomHtml;
         }
         alert('서버 통신 오류: ' + e);
       }

@@ -29,6 +29,9 @@
 - **Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬 (`jta_telegram_bot.py`, `jta-telegram-bot.service`, `jta_telegram.env.example`, `web_monitor_server.py`)**:
   - 외부 pip 의존성 없는 Python 3 표준 라이브러리 데몬으로 구현해 허용된 `chat_id` 화이트리스트 기반으로만 명령 수락(`/start`, `/help`, `/status`, `/photo`, `/estop`, `/patrol`, `/dock`, `/vlm`, `/say`).
   - `web_monitor_server.py`에 `GET /api/snapshot` 엔드포인트를 보강하고 Pi 5 `jta-telegram-bot.service` 상시 가동 및 `/api/health`·`/api/snapshot` 200 응답 검증 완료.
+- **후속 보강 및 현장/공개 배포 검증 (`2026-11-30`)**:
+  - `jta_telegram_bot.py`에 `/clip [초]` 현장 MP4 녹화 전송(`_clip_lock` 동시 실행 가드), `web_monitor_server.py`에 `POST /api/nav_cancel` 엔드포인트, `index.html` 대시보드 우측 카드 레이아웃/버튼 라벨 정돈 반영 및 현장 실주행·원격제어 정상 동작 확인.
+  - `sync_github_public.py` 보안 게이트(`JTA_WEB_PIN` `"000000"` 치환, `.env` 실파일 제외, 토큰/API 키 탐지 정규식, `.py` 경로 치환 보정) 강화 후 `github-public` ➔ `origin/main` (`701037d`, 하네스 71 PASS · 누출 0건) 수동 푸시 완료.
 
 ---
 
@@ -82,11 +85,11 @@
 - **Pi 5 부팅 세레머니 동적 랜덤 선곡 + 인트로 TTS (`src/pi5/jta_bringup/jta_bringup/speaker_node.py`)**:
   - 기존 `~/music/neon.mp3` 단일 경로 및 폴백을 제거하고, `_select_boot_song()`으로 `~/music/song` 내 `.mp3`/`.wav` 파일을 스캔해 무작위 선곡(숨김파일·서브디렉터리 제외, 공용 헬퍼 `_build_audio_cmd()`·`_speak_tts()` 추출).
   - `_boot_ceremony_worker()` 시퀀스: `3.0초` 대기 ➔ 볼륨 `80%` ➔ *"노래 한 곡 듣고 가시죠."* Edge-TTS 발화(오프라인 폴트 시 에러 로그 후 진행) ➔ `1.0초` 대기 ➔ 랜덤 선곡 완곡 재생(`"stop"` 즉시 스킵 유지) ➔ 볼륨 `95%` 상향 ➔ *"시스템을 동작합니다."* 발화 ➔ `/dev/shm/pi5_boot_ceremony_done` 기록.
-  - `scripts/sync_to_robot.sh pi5` 배포 및 `pi5_speaker_node` 재기동(`PID 25545`) · `~/music/song` 2곡 인식 확인(재부팅 실물 세레머니 송출은 현장 확인 대기).
+  - `scripts/sync_to_robot.sh pi5` 배포 및 `pi5_speaker_node` 재기동(`PID 25545`) · `neon.mp3`/`neon12.mp3` 2곡 인식 확인(재부팅 실물 세레머니 송출은 현장 확인 대기).
 - **사람 감지 음원 Edge-TTS 안내 음성 대체 (`Pi 5 ~/music/dobingda.mp3`)**:
   - 기존 음원을 `dobingda.mp3.bak`(`94,119B`)으로 백업하고 `ko-KR-SunHiNeural` 4단 멘트(*"사람이 감지되었습니다." × 2 ➔ "용건을 말씀해 주세요." ➔ 2.95s 무음 ➔ "앗! 죄송합니다. 제가 마이크가 없네요... 허허.."*, `100,224B`, `16.704s`)로 합성 교체(`mpg123 -t/-w` 디코딩·무음 구간 `silent_peak=0` 검증 완료, 실물 스피커 청취는 현장 확인 대기).
 - **3-Tier 실기 ↔ 레포 1:1 백업 동기화 & 배포 하네스 보강 (`src/pi5/`, `src/jetson/`, `maps/`, `scripts/sync_to_robot.sh`)**:
-  - Pi 5(13종): `src/pi5/scripts/` (`jta-web-monitor.service`, `inner_webui_launch.sh`, `run_robot_autostart.sh` `1469B`, `inner_robot_launch.sh`, `inner_nav2_launch.sh`, `inner_slam_launch.sh`), `src/pi5/utils/pi5_power_daemon.py`, `patrol_waypoints.yaml`(`dock`·`WP1~WP7`), `detection_zones.json`(2구역), `maps/keepout_mask.*`·`speed_mask.*` 백업.
+  - Pi 5(13종): `src/pi5/scripts/` (`jta-web-monitor.service`, `inner_webui_launch.sh`, `run_robot_autostart.sh` 실기 `1469B` 갱신, `inner_robot_launch.sh`, `inner_nav2_launch.sh`, `inner_slam_launch.sh`), `src/pi5/utils/pi5_power_daemon.py`, `patrol_waypoints.yaml`(`dock`·`WP1~WP7`), `detection_zones.json`(2구역), `maps/keepout_mask.*`·`speed_mask.*` 백업.
   - Jetson(5종 + 배포): `src/jetson/scripts/` (`network_failover.py`, `network-failover.service`, `install_failover.sh`, `test_failover_status.sh`, `rotate_screen.sh`) 백업 및 `scripts/sync_to_robot.sh` `sync_jetson()`에 `launch_yolo11n.sh` 추가 후 Jetson `~/ros2_ws/`·`~/ros2_JTA/` 배포 일치 검증 완료.
 
 ---
@@ -109,7 +112,7 @@
   - WebUI 단절 UI 교정: `NO_CONNECT` 전환 시 `voltage=0.0`, `is_switch_on=False`, `torque=False` 초기화 및 `map.html`/`index.html` 상단 전압바 조건을 `status !== 'ONLINE'`으로 교정해 단절 시 즉시 `🔴 OpenCR OFF` 표시.
 - **사람 근접 감지·추종, Pi 5 WebUI `systemd` & 동기화 하네스 정비 (`vlm_service_node.py`, `patrol_node.py`, `sync_to_robot.sh`, `launch_yolo11n.sh`, `src/jetson/AGENTS.md`)**:
   - 사람 근접 감지·추종 기준을 `1.2m (h >= 250px) / 3초 확정 / 30초 추종 / 50초 쿨다운`으로 양측 통일.
-  - Pi 5 `/etc/systemd/system/jta-web-monitor.service` (`User=<PI_USER>`, `Restart=always`, `RestartSec=5`, `ExecStartPre`/`ExecStopPost` 포트 정리) ➔ `<PI_HOME>/inner_webui_launch.sh` (`distrobox humble` CycloneDDS + ROS 2 로드 ➔ `~/jta_web/web_monitor_server.py :9999`) 부팅 자동화 및 `0.0.0.0:9999 LISTEN` · `/api/health ALL_GREEN` 검증 반영.
+  - Pi 5 `/etc/systemd/system/jta-web-monitor.service` (`User=<PI_USER>`, `Restart=always`, `RestartSec=5`, `ExecStartPre`/`ExecStopPost` 포트 정리) ➔ `~/inner_webui_launch.sh` (`distrobox humble` CycloneDDS + ROS 2 로드 ➔ `~/jta_web/web_monitor_server.py :9999`) 부팅 자동화 및 `0.0.0.0:9999 LISTEN` · `/api/health ALL_GREEN` 검증 반영.
   - `sync_to_robot.sh`에 `gesture_node.py`·`floor_obstacle_node.py` 및 Pi 5 `~/jta_web/` 동기화 추가, `src/jetson/scripts/launch_yolo11n.sh`에 3종 보조 노드 자동 기동 블록 반영.
 
 ---
@@ -251,7 +254,7 @@
 3-Tier 분산 DDS를 **CycloneDDS Unicast Peer**로 전면 전환하여 중앙 Discovery Server 단일 장애점(SPOF)을 제거하고, `jta_bringup` Nav2 통합, **Lichtblick + `foxglove_bridge` 2D/3D 관제**, 그리고 **`:9999` WebUI PIN 인증 기반 Nav2/SLAM 원격 제어**를 구축했습니다.
 
 ### 🚀 세부 변경 내역
-- **CycloneDDS Unicast Peer 전환 (`config/cyclonedds.xml`)**: 3-Tier(`<LAPTOP_IP>`, `<JETSON_IP>`, `<PI5_IP>`) 및 `<LAN_SUBNET>` 서브넷 인터페이스 고정으로 Jetson APIPA 격리 해결, 15 FPS 비전·YOLO 통신 실증.
+- **CycloneDDS Unicast Peer 전환 (`config/cyclonedds.xml`)**: 3-Tier(`<LAPTOP_IP>`, `.13`, `.18`) 및 `<LAN_SUBNET>` 서브넷 인터페이스 고정으로 Jetson APIPA 격리 해결, 15 FPS 비전·YOLO 통신 실증.
 - **`jta_bringup` Nav2 통합**: `nav2.launch.py`, `config/nav2_params.yaml`, `auto_localizer.py`(Global Localization + `/cmd_vel` 5회 정지 가드레일) 추가.
 - **관제 및 WebUI 고도화**:
   - `Lichtblick v1.30.0` + `foxglove_bridge(:8765)` 전용 레이아웃(`config/lichtblick_nav2_slam.json`, `map` 기준 고정).

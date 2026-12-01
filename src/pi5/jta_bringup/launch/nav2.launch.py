@@ -74,7 +74,8 @@ def generate_launch_description():
     jta_bringup_dir = get_package_share_directory('jta_bringup')
     nav2_bringup_dir = get_package_share_directory('nav2_bringup')
 
-    default_map = os.path.expanduser('~/maps/my_map_261113.yaml')
+    current_map = os.path.expanduser('~/maps/my_map_current.yaml')
+    default_map = current_map if os.path.exists(current_map) else os.path.expanduser('~/maps/my_map_261113.yaml')
     default_params = os.path.join(jta_bringup_dir, 'config', 'nav2_params.yaml')
 
     map_arg = DeclareLaunchArgument(

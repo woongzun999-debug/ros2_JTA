@@ -827,6 +827,30 @@ class WebHandler(BaseHTTPRequestHandler):
             }, ensure_ascii=False).encode('utf-8'))
             return
 
+        elif self.path == '/api/map/edit_pgm':
+            content_length = int(self.headers.get('Content-Length', 0))
+            strokes = []
+            if content_length > 0:
+                try:
+                    payload = json.loads(self.rfile.read(content_length).decode('utf-8'))
+                    strokes = payload.get('strokes', [])
+                    if not isinstance(strokes, list):
+                        strokes = []
+                except Exception:
+                    strokes = []
+
+            success = False
+            msg = "ROS node not available"
+            if GlobalState.ros_node_ref is not None:
+                success, msg = GlobalState.ros_node_ref.apply_map_brush_edits(strokes)
+
+            self.send_response(200 if success else 400)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": success, "message": msg}, ensure_ascii=False).encode('utf-8'))
+            return
+
         elif self.path == '/api/vlm/briefing':
             success = False
             msg = "ROS node not available"
@@ -966,7 +990,7 @@ class WebHandler(BaseHTTPRequestHandler):
                     pass
 
             expected_pin = os.environ.get("JTA_WEB_PIN", "000000")
-            is_stop_action = action in {"nav2_stop", "slam_stop", "relocalize", "full_reset"}
+            is_stop_action = action in {"nav2_stop", "slam_stop", "relocalize", "full_reset", "odom_reset"}
             if not is_stop_action and not hmac.compare_digest(password, expected_pin):
                 self.send_response(403)
                 self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -1199,6 +1223,7 @@ class WebMonitorNode(Node):
         msg = String()
         msg.data = "즉시"
         self.pub_vlm_trigger.publish(msg)
+        return True, "VLM 현장 상황 브리핑을 요청했습니다."
 
     def set_floor_sensitivity(self, sensitivity: int):
         """바닥 장애물 감지 감도(0=사용안함, 1~100=감도)를 Jetson 노드로 실시간 발행"""
@@ -1214,7 +1239,6 @@ class WebMonitorNode(Node):
             return True, f"바닥 장애물 감지: {state_txt} 적용"
         except Exception as e:
             return False, str(e)
-        return True, "VLM 현장 상황 브리핑을 요청했습니다."
 
     def vlm_response_callback(self, msg: String):
         """Jetson VLM 응답(/vlm/response) 수신 시 대시보드 채팅창용 상태 갱신"""
@@ -1250,9 +1274,170 @@ class WebMonitorNode(Node):
             time.sleep(0.05)
         self.set_motor_torque(False)
 
+    def _save_cached_map_fallback(self, map_ts: str) -> tuple[bool, str]:
+        """map_saver_cli 타임아웃/실패 시 WebMonitorNode 메모리의 최신 /map을 PGM/YAML로 폴백 저장."""
+        with GlobalState.map_lock:
+            ms = GlobalState.map_state
+            b64 = ms.get("map_png_b64")
+            w = int(ms.get("width") or 0)
+            h = int(ms.get("height") or 0)
+            res_m = float(ms.get("resolution") or 0.05)
+            ox = float(ms.get("origin_x") or 0.0)
+            oy = float(ms.get("origin_y") or 0.0)
+        if not b64 or w <= 0 or h <= 0:
+            return False, "메모리 캐시 맵 없음"
+
+        raw = base64.b64decode(b64)
+        img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+        if img is None or img.shape[1] != w or img.shape[0] != h:
+            return False, "메모리 맵 디코딩 불일치"
+
+        pgm = np.full((h, w), 205, dtype=np.uint8)
+        pgm[np.all(img == np.array([226, 232, 240], dtype=np.uint8), axis=-1)] = 254
+        pgm[np.all(img == np.array([15, 23, 42], dtype=np.uint8), axis=-1)] = 0
+
+        yaml_txt = (
+            f"image: my_map_{map_ts}.pgm\n"
+            f"mode: trinary\n"
+            f"resolution: {round(res_m, 6)}\n"
+            f"origin: [{ox:.6f}, {oy:.6f}, 0.0]\n"
+            f"negate: 0\n"
+            f"occupied_thresh: 0.65\n"
+            f"free_thresh: 0.25\n"
+        )
+        if IS_PI5_LOCAL:
+            maps_dir = os.path.expanduser("~/maps")
+            os.makedirs(maps_dir, exist_ok=True)
+            pgm_path = os.path.join(maps_dir, f"my_map_{map_ts}.pgm")
+            yaml_path = os.path.join(maps_dir, f"my_map_{map_ts}.yaml")
+            cv2.imwrite(pgm_path, pgm)
+            with open(yaml_path, "w", encoding="utf-8") as f:
+                f.write(yaml_txt)
+            subprocess.run(["ln", "-sfn", f"my_map_{map_ts}.yaml", os.path.join(maps_dir, "my_map_current.yaml")], check=True)
+        else:
+            tmp_pgm = f"/tmp/my_map_{map_ts}.pgm"
+            tmp_yaml = f"/tmp/my_map_{map_ts}.yaml"
+            cv2.imwrite(tmp_pgm, pgm)
+            with open(tmp_yaml, "w", encoding="utf-8") as f:
+                f.write(yaml_txt)
+            ssh_opts = ["-F", "/dev/null", "-o", "StrictHostKeyChecking=no", "-o", "BatchMode=yes"]
+            pi5_target = f"{os.environ.get('JTA_PI5_USER', 'pi')}@{os.environ.get('JTA_PI5_HOST', '127.0.0.1')}"
+            subprocess.run(["scp", *ssh_opts, tmp_pgm, tmp_yaml, f"{pi5_target}:~/maps/"], check=True, timeout=10)
+            subprocess.run(["ssh", *ssh_opts, pi5_target, f"ln -sfn my_map_{map_ts}.yaml ~/maps/my_map_current.yaml"], check=True, timeout=8)
+        return True, f"my_map_{map_ts}.yaml"
+
+    def apply_map_brush_edits(self, strokes: list) -> tuple[bool, str]:
+        """WebUI 지우개/벽 브러시 스트로크를 활성 PGM 맵에 반영하고, Nav2 실행 중이면 /map_server/load_map 호출."""
+        if not strokes:
+            return False, "저장할 브러시 편집 내용이 없습니다."
+        maps_dir = os.path.expanduser("~/maps") if IS_PI5_LOCAL else os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "maps"
+        )
+        cur_yaml = os.path.join(maps_dir, "my_map_current.yaml")
+        if not os.path.exists(cur_yaml):
+            return False, f"활성 맵 YAML을 찾을 수 없습니다: {cur_yaml}"
+
+        real_yaml = os.path.realpath(cur_yaml)
+        try:
+            with open(real_yaml, "r", encoding="utf-8") as f:
+                meta = yaml.safe_load(f) or {}
+        except Exception as exc:
+            return False, f"맵 YAML 읽기 실패: {exc}"
+
+        img_rel = str(meta.get("image", "")).strip()
+        if not img_rel:
+            return False, "맵 YAML에 image 항목이 없습니다."
+        pgm_path = img_rel if os.path.isabs(img_rel) else os.path.join(os.path.dirname(real_yaml), img_rel)
+        if not os.path.exists(pgm_path):
+            return False, f"PGM 파일을 찾을 수 없습니다: {pgm_path}"
+
+        img = cv2.imread(pgm_path, cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            return False, "PGM 이미지 로드 실패"
+        h, w = img.shape[:2]
+
+        bak_path = pgm_path + ".edit_bak"
+        if not os.path.exists(bak_path):
+            try:
+                import shutil
+                shutil.copy2(pgm_path, bak_path)
+            except Exception:
+                pass
+
+        for st in strokes:
+            if not isinstance(st, dict):
+                continue
+            mode = str(st.get("mode", ""))
+            if mode not in {"erase_free", "draw_wall"}:
+                continue
+            color = 254 if mode == "erase_free" else 0
+            rad = max(1, min(10, int(st.get("r", 2))))
+            thick = max(1, rad * 2 - 1)
+            pts = st.get("pts", [])
+            if not isinstance(pts, list) or not pts:
+                continue
+            parsed = []
+            for p in pts:
+                if isinstance(p, (list, tuple)) and len(p) >= 2:
+                    ix = max(0, min(w - 1, int(round(float(p[0])))))
+                    iy = max(0, min(h - 1, int(round(float(p[1])))))
+                    parsed.append((ix, iy))
+            if len(parsed) == 1:
+                cv2.circle(img, parsed[0], max(0, rad - 1), color, -1, lineType=cv2.LINE_8)
+            else:
+                for i in range(len(parsed) - 1):
+                    cv2.line(img, parsed[i], parsed[i + 1], color, thickness=thick, lineType=cv2.LINE_8)
+
+        if not cv2.imwrite(pgm_path, img):
+            return False, "PGM 저장 실패"
+
+        # WebUI 메모리 맵 즉시 갱신
+        vis = np.zeros((h, w, 3), dtype=np.uint8)
+        vis[:] = (30, 41, 59)
+        vis[img >= 250] = (226, 232, 240)
+        vis[img < 100] = (15, 23, 42)
+        ok_enc, buf = cv2.imencode('.png', vis)
+        if ok_enc:
+            b64 = base64.b64encode(buf.tobytes()).decode('ascii')
+            with GlobalState.map_lock:
+                ms = GlobalState.map_state
+                ms["map_version"] += 1
+                ms["width"] = w
+                ms["height"] = h
+                ms["resolution"] = float(meta.get("resolution", ms.get("resolution", 0.05)))
+                orig = meta.get("origin", [0.0, 0.0, 0.0])
+                ms["origin_x"] = float(orig[0]) if len(orig) >= 1 else 0.0
+                ms["origin_y"] = float(orig[1]) if len(orig) >= 2 else 0.0
+                ms["map_png_b64"] = b64
+
+        # Nav2 실행 중이면 /map_server/load_map으로 라이브 맵 리로드 시도
+        reload_note = ""
+        if self.get_nav_mode() == "NAV2":
+            try:
+                from nav2_msgs.srv import LoadMap
+                cli = self.create_client(LoadMap, "/map_server/load_map")
+                if cli.wait_for_service(timeout_sec=1.5):
+                    req = LoadMap.Request()
+                    req.map_url = real_yaml
+                    fut = cli.call_async(req)
+                    t0 = time.time()
+                    while not fut.done() and (time.time() - t0 < 3.0):
+                        time.sleep(0.05)
+                    if fut.done() and fut.result() is not None and fut.result().result == 0:
+                        reload_note = " · Nav2 라이브 리로드 완료"
+                    else:
+                        reload_note = " · Nav2 재시작 시 반영"
+                else:
+                    reload_note = " · Nav2 재시작 시 반영"
+                self.destroy_client(cli)
+            except Exception:
+                reload_note = " · Nav2 재시작 시 반영"
+
+        return True, f"맵 편집 저장 완료 ({os.path.basename(pgm_path)}{reload_note})"
+
     def manage_nav_mode(self, action: str):
         """Pi 5 원격 Nav2 / SLAM 시작·종료, 초기 위치 재탐색 및 주행 전체 초기화 제어"""
-        valid_actions = {"nav2_start", "nav2_stop", "slam_start", "slam_stop", "relocalize", "full_reset"}
+        valid_actions = {"nav2_start", "nav2_stop", "slam_start", "slam_stop", "relocalize", "full_reset", "odom_reset"}
         if action not in valid_actions:
             return False, f"지원하지 않는 명령입니다: {action}"
 
@@ -1299,7 +1484,7 @@ class WebMonitorNode(Node):
                 return True, "AMCL 초기 위치 재탐색(제자리 회전 수렴)을 시작했습니다."
 
             # 정지/초기화 명령 시 즉시 모터 브레이크(/cmd_vel 0.0 x5 + 토크 차단), 모드 전환 시작 시에도 잔류 속도 0.0 선행 발행
-            if action in {"nav2_stop", "slam_stop", "full_reset"}:
+            if action in {"nav2_stop", "slam_stop", "full_reset", "odom_reset"}:
                 self._stop_cmd_vel_and_torque()
             elif action in {"nav2_start", "slam_start"}:
                 self.turn_cancel_event.set()
@@ -1309,11 +1494,79 @@ class WebMonitorNode(Node):
                         self.pub_cmd_vel.publish(stop_msg)
                     time.sleep(0.04)
 
+            # 0단계 (slam_stop 전용): slam_toolbox 종료 전 현재 /map을 Pi 5 ~/maps/에 자동 저장
+            saved_map_note = ""
+            if action == "slam_stop":
+                map_ts = time.strftime("%y%m%d_%H%M%S")
+                map_base = f"$HOME/maps/my_map_{map_ts}"
+                inner_save = (
+                    "source /opt/ros/humble/setup.bash && "
+                    "export ROS_DOMAIN_ID=30 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp "
+                    "CYCLONEDDS_URI=file://$HOME/cyclonedds.xml && "
+                    "mkdir -p $HOME/maps && "
+                    f"ros2 run nav2_map_server map_saver_cli -f {map_base} --ros-args -p save_map_timeout:=10.0 && "
+                    f"ln -sfn my_map_{map_ts}.yaml $HOME/maps/my_map_current.yaml"
+                )
+                save_cmd = (
+                    f"bash -c '{inner_save}'"
+                    if IS_PI5_LOCAL else
+                    f"distrobox enter humble -- bash -c '{inner_save}'"
+                )
+                try:
+                    res_chk = run_pi5_cmd("pgrep -f '[s]lam_toolbox|[c]artographer' >/dev/null 2>&1", timeout_sec=5)
+                    if res_chk.returncode == 0:
+                        res_save = run_pi5_cmd(save_cmd, timeout_sec=20)
+                        if res_save.returncode == 0:
+                            saved_map_note = f" (맵 저장·기본맵 연동: my_map_{map_ts}.yaml)"
+                        else:
+                            fb_ok, fb_info = self._save_cached_map_fallback(map_ts)
+                            if fb_ok:
+                                saved_map_note = f" (메모리 폴백 저장·연동: {fb_info})"
+                            else:
+                                err_s = (res_save.stderr or res_save.stdout or f"rc={res_save.returncode}").strip().splitlines()[-1]
+                                saved_map_note = f" (맵 저장 실패: {err_s} / 폴백: {fb_info})"
+                    else:
+                        saved_map_note = " (실행 중인 SLAM 없음)"
+                except Exception as save_exc:
+                    try:
+                        fb_ok, fb_info = self._save_cached_map_fallback(map_ts)
+                        if fb_ok:
+                            saved_map_note = f" (메모리 폴백 저장·연동: {fb_info})"
+                        else:
+                            saved_map_note = f" (맵 저장 예외: {save_exc} / 폴백: {fb_info})"
+                    except Exception as fb_exc:
+                        saved_map_note = f" (맵 저장 예외: {save_exc} / 폴백 예외: {fb_exc})"
+
             # 1단계: 기존 Nav2/SLAM 프로세스 안전 정리 (커맨드라인 자폭 방지를 위해 start와 분리 실행)
             res_clean = run_pi5_cmd(pre_clean, timeout_sec=10)
             if res_clean.returncode != 0:
                 err = (res_clean.stderr or res_clean.stdout or f"Pre-Clean 실패 (rc={res_clean.returncode})").strip()
                 return False, f"Pi 5 제어 실패: {err}"
+
+            if action == "slam_stop":
+                res_alive = run_pi5_cmd("pgrep -f '[s]lam_toolbox|[c]artographer' >/dev/null 2>&1", timeout_sec=5)
+                if res_alive.returncode == 0:
+                    return False, f"SLAM 프로세스가 아직 남아 있습니다.{saved_map_note}"
+
+            if action == "odom_reset":
+                robot_clean = (
+                    "pkill -9 -f '[r]obot\\.launch\\.py|[t]urtlebot3_ros|[h]lds_laser_publisher|"
+                    "[c]amera_node|[p]i5_power_node|[s]peaker_node|[r]obot_state_publisher' || true; "
+                    "fuser -k /dev/ttyACM0 /dev/ttyUSB0 /dev/video0 >/dev/null 2>&1 || true"
+                )
+                run_pi5_cmd(robot_clean, timeout_sec=10)
+                time.sleep(0.5)
+                robot_start = (
+                    "setsid -f $HOME/inner_robot_launch.sh > $HOME/robot_autostart.log 2>&1 < /dev/null"
+                    if IS_PI5_LOCAL else
+                    "setsid -f distrobox enter humble -- $HOME/inner_robot_launch.sh "
+                    "> $HOME/robot_autostart.log 2>&1 < /dev/null"
+                )
+                res_rob = run_pi5_cmd(robot_start, timeout_sec=12)
+                if res_rob.returncode != 0:
+                    err = (res_rob.stderr or res_rob.stdout or f"실행 실패 (rc={res_rob.returncode})").strip()
+                    return False, f"OpenCR 재기동 실패: {err}"
+                return True, "OpenCR 오도메트리(/odom 0°) 초기화를 시작했습니다. 약 5초 후 SLAM을 시작해 주세요."
 
             if action == "full_reset":
                 if not IS_PI5_LOCAL:
@@ -1354,7 +1607,8 @@ class WebMonitorNode(Node):
                 msg = "SLAM 지도 작성을 기동했습니다. (기존 Nav2 자동 정리)"
             else:
                 self._stop_cmd_vel_and_torque()
-                msg = "Nav2를 종료하고 모터를 정지했습니다." if action == "nav2_stop" else "SLAM을 종료하고 모터를 정지했습니다."
+                self.evaluate_and_publish_yolo_zone()
+                msg = "Nav2를 종료하고 모터를 정지했습니다." if action == "nav2_stop" else f"SLAM을 종료하고 모터를 정지했습니다.{saved_map_note}"
                 return True, msg
 
             # 2단계: 선택된 모드 백그라운드 기동
@@ -1365,6 +1619,7 @@ class WebMonitorNode(Node):
                 return False, f"Pi 5 제어 실패: {err}"
             if action == "slam_start":
                 self.set_motor_torque(True)
+                self.evaluate_and_publish_yolo_zone()
             return True, msg
         except Exception as e:
             return False, f"Pi 5 원격 제어 예외: {e}"
@@ -1934,6 +2189,8 @@ class WebMonitorNode(Node):
 
     def get_yolo_zone_state(self) -> dict:
         zones = self.load_detection_zones()
+        if self.get_nav_mode() == "SLAM":
+            return {"has_zones": bool(zones), "active": False, "slam_lock": True}
         with GlobalState.telemetry_lock:
             patrol_status = str(GlobalState.telemetry.get('patrol_status', 'IDLE'))
         if patrol_status.startswith('FOLLOWING'):
