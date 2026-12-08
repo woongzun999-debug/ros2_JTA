@@ -4,7 +4,7 @@
 - **점검일**: 2026-11-26
 - **문서 위치**: `docs/2_tiers/tier2_jetson_orin_nano/vlm_tts_service.md`
 - **대상 기기**: NVIDIA Jetson Orin Nano Developer Kit Super (`<JETSON_IP>:2222`)
-- **목적**: 엣지 AI 로봇 시스템 내 Jetson Orin Nano의 하드웨어, 컨테이너, 통신, VLM/YOLO 알고리즘별 기능과 엔지니어링 의도를 체계적으로 정리하여 기술 문서 및 면접 포트폴리오로 활용.
+- **목적**: 엣지 AI 로봇 시스템 내 Jetson Orin Nano의 하드웨어, 컨테이너, 통신, VLM/YOLO 알고리즘별 기능과 엔지니어링 의도를 체계적으로 정리한 기술 명세서.
 
 ### 📋 문서 버전 관리 (Document Version Control)
 | 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
@@ -256,27 +256,7 @@ def image_callback(self, msg: Image):
 
 ---
 
-## 6. 🎯 면접관 기술 질문 대비 Q&A (Technical Interview Questions)
-
-### Q1. "왜 라즈베리파이 5 온보드에서 딥러닝을 돌리지 않고 Jetson Orin Nano로 분리했나요?"
-> **답변 핵심**:
-> 1. **전력 마진 확보**: 모터 4개와 2D 라이다를 동시 구동하는 라즈베리파이 5에 인공지능 부하까지 가해질 경우, 단일 5V 3A 전원 라인의 피크 전류 초과로 보조배터리 보호회로가 트립되어 시스템이 셧다운되는 문제가 있었습니다.
-> 2. **하드웨어 가속기 활용**: 라즈베리파이 CPU로는 YOLO 추론 시 2~3 FPS에 그쳐 주행 중 즉각적인 장애물 회피가 불가능했습니다. 반면 젯슨 오린 나노는 1024개 CUDA 코어와 Tensor 코어를 보유하여 15~20 FPS 이상의 안정적인 실시간 추론을 보장합니다.
-
-### Q2. "ROS 2 네트워크 통신에서 발생한 지연과 패킷 유실을 어떻게 해결했습니까?"
-> **답변 핵심**:
-> 1. **DDS 통신 방식 전환**: Wi-Fi 공유기 환경에서 빈번하게 유실되는 멀티캐스트 방식을 버리고, `config/cyclonedds.xml` (`rmw_cyclonedds_cpp`, `<LAN_SUBNET>` 대역 고정)을 작성하여 노트북(.11), 젯슨(.13), 라즈베리파이(.18) 간의 1:1 유니캐스트 UDP 피어링을 직접 구성했습니다.
-> 2. **데이터 페이로드 최적화**: 라즈베리파이의 `640x480` 영상을 JPEG(Q90, 15 FPS) 압축 스트림으로 수신하고, 비전 노드에 `Queue Size=1`과 `Zero-Lag 드랍 메커니즘(if self.processing: return)`을 적용하여 통신 대역폭과 렌더링 지연을 획기적으로 단축했습니다.
-
-### Q3. "Docker 컨테이너 환경에서 ROS 2와 GPU를 사용할 때 유의한 아키텍처적 요소는 무엇인가요?"
-> **답변 핵심**:
-> 1. 컨테이너 내부와 물리 네트워크 인터페이스 간의 포트 변환 오버헤드를 없애고 DDS 노드 탐색을 투명하게 보장하기 위해 `--net=host` 모드를 필수로 적용했습니다.
-> 2. 호스트의 최신 Tegra GPU 드라이버를 컨테이너 내부 PyTorch/OpenCV로 패스스루하기 위해 `--runtime nvidia` 및 `NVIDIA_DRIVER_CAPABILITIES=all`을 지정했습니다.
-> 3. 소스 코드의 지속성과 개발 편의성을 위해 호스트 SSD의 `~/ros2_ws`를 볼륨 마운트하여 컨테이너 재생성과 무관하게 코드가 안전하게 유지되도록 설계했습니다.
-
----
-
-## 7. 📁 관련 핵심 파일 경로 요약
+## 6. 📁 관련 핵심 파일 경로 요약
 
 - **하드웨어 & 도커 명세**: [hardware_and_docker.md](hardware_and_docker.md)
 - **YOLO11n 패키지 명세**: [yolo11n_package.md](yolo11n_package.md)

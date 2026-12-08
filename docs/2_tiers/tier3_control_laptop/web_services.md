@@ -4,7 +4,7 @@
 - **점검일**: 2026-12-08
 - **문서 위치**: `docs/2_tiers/tier3_control_laptop/web_services.md`
 - **대상 기기**: 관제 노트북 (Local Host PC @ `<LAPTOP_IP>`)
-- **목적**: 3-Tier 로봇 분산 시스템의 HMI(인간-기계 인터페이스), 3D 디지털 트윈 관제기, 시뮬레이터로서의 엔지니어링 의도 및 문제 해결 경험을 면접 및 기술 문서로 체계화.
+- **목적**: 3-Tier 로봇 분산 시스템의 HMI(인간-기계 인터페이스), 3D 디지털 트윈 관제기, 시뮬레이터로서의 엔지니어링 의도 및 문제 해결 경험을 기술 문서로 체계화.
 
 ### 📋 문서 버전 관리 (Document Version Control)
 | 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
@@ -158,30 +158,14 @@ docker run -it --rm \
 
 ---
 
-## 7. 🎯 면접관 기술 질문 대비 Q&A (Technical Interview Questions)
-
-### Q1. "관제 PC에서 RViz2 화면이 깜빡이거나 10초씩 지연되던 문제는 어떻게 해결했습니까?"
-> **답변 핵심**:
-> Gazebo 시뮬레이터가 발행하는 가상 시간(`/clock`)과 실하드웨어 센서의 현실 시간(Wall-clock Time)이 충돌하여 TF 버퍼의 시간 역전 오류가 발생한 것이 원인이었습니다. Gazebo 프로세스를 완전히 제거한 실로봇 전용 런처(`ros2basic.sh`)를 구축하고 `use_sim_time`을 비활성화하여 현실 시간으로 동기화함으로써 문제를 완벽히 해결했습니다.
-
-### Q2. "Linux Mint 호스트 환경에서 ROS 2 Humble을 Docker로 구동하면서 3D 하드웨어 가속을 어떻게 구현했습니까?"
-> **답변 핵심**:
-> Linux Mint 22.3(Ubuntu 24.04 기반)과 ROS 2 Humble(Ubuntu 22.04 기반) 간의 종속성 문제를 Docker로 격리하면서, 컨테이너 실행 시 `--gpus all`과 `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` 환경변수를 전달하여 외장 RTX 4070 GPU의 OpenGL 파이프라인을 RViz2로 직접 오프로딩했습니다.
-
-### Q3. "3개 기기(RPi5 - Jetson - Laptop) 간의 통신 안정성을 위해 어떤 DDS 설정을 적용했습니까?"
-> **답변 핵심**:
-> 공유기 환경의 멀티캐스트 패킷 유실을 막기 위해 3대 기기 모두에 `config/cyclonedds.xml` (`rmw_cyclonedds_cpp`, `<LAN_SUBNET>` 대역 고정)을 구성하여 `<LAPTOP_IP>`, `<JETSON_IP>`, `<PI5_IP>`의 IP를 직접 지정한 1:1 유니캐스트 피어링을 구축하고, `ROS_DOMAIN_ID=30`으로 통신 도메인을 격리했습니다.
-
----
-
-## 8. 🌐 상주 웹 서비스 및 무인 자동화 인프라 (Pi 5 `:9999` + 노트북)
+## 7. 🌐 상주 웹 서비스 및 무인 자동화 인프라 (Pi 5 `:9999` + 노트북)
 
 관제 WebUI(`:9999`)는 **Pi 5 시스템 데몬(`/etc/systemd/system/jta-web-monitor.service`)**으로 24시간 독립 가동하며, 개발·관제 보조 3종 데몬은 관제 노트북 호스트 `systemd --user` 데몬(`Linger=yes`)으로 상주 가동합니다:
 
 | 포트 | 서비스명 | systemd 유닛 / 실행 파일 | 엔지니어링 역할 및 주요 기능 |
 | :---: | :---: | :--- | :--- |
 | **`:5555`** | **Git Web Viewer** | `git-web-viewer.service`<br>[`~/.local/bin/git_web_viewer.py`](file://~/.local/bin/git_web_viewer.py) | • **깃 커밋 & 브랜치 시각화**: `ros2_JTA` 전체 커밋 히스토리 및 브랜치 분기점 웹 뷰어<br>• **코드 Diff 및 파일 트리**: 브라우저에서 작업 변경점 및 소스 코드 실시간 열람 |
-| **`:7777`** | **Markdown Docs Viewer** | `md-viewer.service`<br>[`~/.local/bin/md_viewer.py`](file://~/.local/bin/md_viewer.py) | • **프로젝트 문서화 포털**: `docs/1_master/` · `docs/2_tiers/` · `docs/4_career/` 전체 명세서 렌더링<br>• **작업 일지 뷰어**: `docs/3_daily_review/` 일일 개발 일지 목차 및 내용 탐색 |
+| **`:7777`** | **Markdown Docs Viewer** | `md-viewer.service`<br>[`~/.local/bin/md_viewer.py`](file://~/.local/bin/md_viewer.py) | • **프로젝트 문서화 포털**: `docs/1_master/` · `docs/2_tiers/` 전체 명세서 렌더링<br>• **작업 일지 뷰어**: `docs/3_daily_review/` 일일 개발 일지 목차 및 내용 탐색 |
 | **`:9999`** | **JTA WebUI** | Pi 5 [`src/pi5/scripts/jta-web-monitor.service`](../../../src/pi5/scripts/jta-web-monitor.service) (`User=<PI_USER>`, `Restart=always`, `RestartSec=5`, `ExecStartPre`/`ExecStopPost` 포트 정리 ➔ [`src/pi5/scripts/inner_webui_launch.sh`](../../../src/pi5/scripts/inner_webui_launch.sh) Distrobox `humble` + CycloneDDS ➔ `~/jta_web/web_monitor_server.py`)<br>[`src/laptop/web/web_monitor_server.py`](../../../src/laptop/web/web_monitor_server.py) | • **Pi 5(`:9999`) 독립 호스팅 & 100% 오프라인 동작 (`v1.4.12`)**: 외부 CDN 제거 후 로컬 `/tailwind.js`(398KB) 서빙, `IS_WEB_MASTER` 게이트로 Pi 5/노트북 듀얼 WebUI 제스처 중복 충돌 차단<br>• **고성능 스트리밍 & `<canvas>` HUD**: `threading.Condition` 이벤트 기반 원본 JPEG 패스스루(`/video_feed`) + `mtime` 파일 캐싱 + `/api/yolo` (`yolo_overlay.js`: YOLO 박스 + 바닥장애물 + ArUco/제스처 진행 배지 + **사람 감지 카운트다운 HUD `3s/30s/50s`**)<br>• **원자적 안전 제어 & SLAM/맵 정합**: `POST /api/estop` 원자적 비상정지(순찰·Nav2 취소 + `/cmd_vel=0` ×5 + 토크 OFF), `nav2_start`/`slam_start` 사전 정지, `tf2_ros`(`map->base_footprint`) SLAM 실시간 위치/라이다 폴백, Keepout 선분 폭 `0.15m` 정합, `turn_seq` 선회-주행 경합 방지<br>• **3.0초 Watchdog & 실측 텔레메트리**: OpenCR `NO_CONNECT` 전환 시 즉시 `🔴 OpenCR OFF` 초기화, `/pi5/system_state`(실측 `vcgencmd get_throttled` hex·한국어 라벨) 및 `/jetson/system_state`(실측 RAM/Swap/온도) 표출 |
 | **`:9418`** | **Git Network Daemon** | `git-daemon.service`<br>`/usr/lib/git-core/git-daemon` | • **로봇 기기 간 무인 Git 동기화**: 라즈베리파이(`18`)와 젯슨(`13`)에서 계정 비밀번호 없이 초고속 `git clone / pull` 지원 |
 

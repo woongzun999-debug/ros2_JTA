@@ -1,12 +1,12 @@
 # 📚 ros2_JTA 중앙 기술 문서 포털 (Documentation Hub)
 
-> **환영합니다!** 이 문서는 `ros2_JTA` 3-Tier 분산 자율주행 로봇 시스템의 모든 아키텍처 명세서, 기기별 하드웨어/소프트웨어 분석서, 일일 개발 일지 및 취업/면접 포트폴리오를 한눈에 탐색할 수 있는 **중앙 내비게이션 포털**입니다.  
+> **환영합니다!** 이 문서는 `ros2_JTA` 3-Tier 분산 자율주행 로봇 시스템의 모든 아키텍처 명세서, 기기별 하드웨어/소프트웨어 분석서 및 일일 개발 일지를 한눈에 탐색할 수 있는 **중앙 내비게이션 포털**입니다.  
 > **엔지니어**: `ROS2_JW` | **점검일**: 2026-12-08
 
 ### 📋 문서 버전 관리 (Document Version Control)
 | 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26&#8209;11&#8209;05 | ROS2_JW | Approved | • `docs/` 4대 티어(1_master, 2_tiers, 3_daily_review, 4_career) 중앙 포털 최초 신설 |
+| `v1.0.0` | 26&#8209;11&#8209;05 | ROS2_JW | Approved | • `docs/`(1_master, 2_tiers, 3_daily_review) 중앙 포털 최초 신설 |
 | `v1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • CycloneDDS Unicast Peer, Lichtblick 관제, WebUI Nav2/SLAM 통합 일지 및 점검일 전수 동기화 |
 | `v1.4.2` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `patrol_node` 다중 웨이포인트 순찰, WebUI `/map` 3열 가두리·전압바, `foxglove-bridge.service` 자동 기동 및 AMCL 복구 반영 |
 | `v1.4.3` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + 경량 추론) 튜닝 및 전체 문서 체계 전수 정합성 동기화 |
@@ -50,9 +50,6 @@ flowchart LR
     
     Hub ==> D["📅 3_daily_review (일일 일지)"]:::d3
     D --> D1["날짜별 마일스톤 & 트러블슈팅 로그"]:::d3
-    
-    Hub ==> C["💼 4_career (포트폴리오)"]:::c4
-    C --> C1["robotics_interview_guide.md (면접 대비)"]:::c4
 ```
 
 ---
@@ -62,7 +59,7 @@ flowchart LR
 전체 로봇 시스템의 거시적 구조와 향후 고도화 목표를 확인할 때 가장 먼저 열람하는 문서입니다:
 
 * **[master_specification.md](1_master/master_specification.md)**  
-  3-Tier 시스템(Pi 5 + Jetson + Laptop)의 통신 토폴로지, 토픽 계약, 하드웨어 스펙, 시리얼 포트, 트러블슈팅 및 면접 대비 질의응답을 총망라한 **단일 진실 공급원(Single Source of Truth) 통합 명세서**. (작성자: `ROS2_JW`, 인쇄/PDF 지원)
+  3-Tier 시스템(Pi 5 + Jetson + Laptop)의 통신 토폴로지, 토픽 계약, 하드웨어 스펙, 시리얼 포트 및 트러블슈팅을 총망라한 **단일 진실 공급원(Single Source of Truth) 통합 명세서**. (작성자: `ROS2_JW`, 인쇄/PDF 지원)
 * **[process_specification.md](1_master/process_specification.md)**  
   부팅 시퀀스, Host OS·컨테이너·ROS 2 경계별 전체 실행 프로세스 카탈로그, 5대 데이터 파이프라인, 토픽/QoS 계약, `patrol_node` 상태 머신 및 학습 점검 체크포인트를 정리한 **실행 프로세스 명세서**. (작성자: `ROS2_JW`)
 * **[architecture_roadmap_v2.md](1_master/architecture_roadmap_v2.md)**  
@@ -117,16 +114,6 @@ flowchart LR
 * **[2026-11-05 일지](3_daily_review/2026-11-05_관제웹UI구축.md)**: WebUI 반응형 관제 고도화, 바운딩박스 복원, 다이어그램 테마 리팩토링 및 시스템 통합 리네이밍.
 * **[2026-11-04 일지](3_daily_review/2026-11-04_VLM음성및전원.md)**: VLM-TTS 음성 브리핑 실증, 오토스타트 복구 및 하드웨어 전원 진단.
 * **[2026-11-03 일지](3_daily_review/2026-11-03_비전VLM구축.md)**: 비전 파이프라인 초경량화 및 젯슨 엣지 AI/VLM 환경 구축.
-
----
-
-## 4. 💼 취업 & 기술 면접 가이드 (`docs/4_career/`)
-
-로보틱스 및 분산 시스템 엔지니어 포지션 대비를 위한 실무 심층 인터뷰 자료입니다:
-
-* **[ros2_jta_portfolio_report.md](4_career/ros2_jta_portfolio_report.md)**: GitHub·PDF 제출용 포트폴리오 기술 보고서 (3-Tier 아키텍처, 정량 성과표, Case Study 5선, YouTube/사진 슬롯). (작성자: `ROS2_JW`)
-* **[robotics_interview_guide.md](4_career/robotics_interview_guide.md)**: ROS 2 QoS, CycloneDDS Unicast Peer, 분산 시스템 하드웨어 락, 시리얼 통신 등 실전 기술 면접 예상 질문 & 100점 모범 답변집. (작성자: `ROS2_JW`)
-
 
 ---
 
