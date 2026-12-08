@@ -6,21 +6,21 @@
 > **작성자**: `ROS2_JW`
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26-11-04 | ROS2_JW | Approved | • `jta_camera`, `jta_bringup` 패키지 모듈화 및 `systemd` Linger 무인 자동 기동 명세 제정 |
-| `v1.4.1` | 26-11-16 | ROS2_JW | Approved | • `nav2.launch.py`, `nav2_params.yaml`, `auto_localizer.py` 통합 및 CycloneDDS·AMCL 실주행 튜닝 반영 |
-| `v1.4.2` | 26-11-17 | ROS2_JW | Approved | • `patrol_node` 순찰 추가, AMCL 납치 복구(`recovery_alpha`) 및 `recoveries_server` 정정 |
-| `v1.4.4` | 26-11-17 | ROS2_JW | Approved | • `nav2_params.yaml` `MPPIController` 전환 (`batch_size: 600`, `time_steps: 25`, `vx_min: -0.10`) |
-| `v1.4.5` | 26-11-18 | ROS2_JW | Approved | • Pi 5 MPPI 실주행 검증, Costmap 좁은 틈 우회 완화(`robot_radius: 0.19`), `KeepoutFilter`/`SpeedFilter` 스캐폴딩 반영 |
-| `v1.4.7` | 26-11-19 | ROS2_JW | Approved | • Nav2 `behavior_server` 정정(`simulate_ahead_time: 0.5`)·좁은공간 탈출 튜닝(`robot_radius: 0.145`, `inflation: 0.19`, `planner 2Hz`), `patrol_node` 최단거리·선택 WP(`enabled`)·Option B 내부취소 추적·3초확정 20초 추종(40초 쿨다운, IDLE 포함) 반영 |
-| `v1.4.8` | 26-11-20 | ROS2_JW | Approved | • `speaker_node` 부팅 볼륨(`80%→95%`), `patrol_node` 지정순찰(`custom_order`)·추적 종료 `/tts/say` `"추적을 종료합니다."`·사람 감지 `1.7m(176px)` 통일 및 `FOLLOWING` 중 `/yolo/zone_enable=True` 유지 반영 |
-| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • `nav2_params.yaml` `vision_scan`(`/vision/scan`) 바닥장애물 레이어, `patrol_node` `/gesture/cmd`·`10.5V` 저전압 `dock` 복귀, `1.2m(250px)/30초/50초` 통일 및 Pi 5 `jta-web-monitor.service`(`inner_webui_launch.sh`) 부팅 자동화 반영 |
-| `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • Pi 5 실기 부팅/내부 런처(`inner_*_launch.sh`)·`pi5_power_daemon.py`·`patrol_waypoints.yaml`(`dock`)·`detection_zones.json`·마스크(`keepout_mask.*`/`speed_mask.*`) 1:1 백업, `speaker_node` `~/music/song` 랜덤 선곡+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 반영 |
-| `v1.4.11` | 26-11-24 | ROS2_JW | Approved | • `nav2_params.yaml` `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlignCritic: 9.0`, `inflation_radius: 0.25`/`cost_scaling_factor: 7.0` 튜닝 반영 |
-| `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • `stop.sh` CycloneDDS+`/motor_power false`, `patrol_node` `atan2` 우측 라이다 사각 해소·`goal_seq` 경합 차단·저전압 가드·`SIGTERM` 안전정지·추종종료 `"stop"`, `auto_localizer`/`camera_node` `monotonic()` 안정화, `run_robot_autostart.sh` 선행 중복검사, `speaker_node` `UACDemoV10`·`8s` 타임아웃·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생, `pi5_power_node` `/pi5/system_state`, `nav2_params` `raytrace 0.0`·`20Hz`·`base_footprint` 통일 반영 |
-| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 Nav2 `MPPIController` 선회 확정 및 의자 다리·바닥 바퀴(+3cm) 대응 `nav2_params.yaml` 튜닝(`local_costmap` `robot_radius: 0.165`/`inflation: 0.30`/`cost_scaling: 5.5`, `global_costmap` `robot_radius: 0.160`/`inflation: 0.24`/`cost_scaling: 8.0`, `MPPI` `CostCritic: 5.5`/`PathAlign: 7.0`/`PathFollow: 6.0`/`PreferForward: 3.5`/`wz_std: 0.5`) 반영 |
-| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • `nav2_params.yaml` MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `inflation: 0.23`, `cost_scaling: 8.0`, `temperature: 0.45`, `CostCritic: 3.8`)·AMCL 경량화(`sigma_hit: 0.18`, `max_particles: 3000`, `max_beams: 90`), `patrol_node` `WP`+반응형 `FREE_ROAM` 듀얼 모드(`/scan`+`/vision/scan` 융합) 및 `auto_localizer` 시차 전진·yaw 공분산 수렴 개선 반영 |
+| `v1.0.0` | 26&#8209;11&#8209;04 | ROS2_JW | Approved | • `jta_camera`, `jta_bringup` 패키지 모듈화 및 `systemd` Linger 무인 자동 기동 명세 제정 |
+| `v1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • `nav2.launch.py`, `nav2_params.yaml`, `auto_localizer.py` 통합 및 CycloneDDS·AMCL 실주행 튜닝 반영 |
+| `v1.4.2` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `patrol_node` 순찰 추가, AMCL 납치 복구(`recovery_alpha`) 및 `recoveries_server` 정정 |
+| `v1.4.4` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `nav2_params.yaml` `MPPIController` 전환 (`batch_size: 600`, `time_steps: 25`, `vx_min: -0.10`) |
+| `v1.4.5` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • Pi 5 MPPI 실주행 검증, Costmap 좁은 틈 우회 완화(`robot_radius: 0.19`), `KeepoutFilter`/`SpeedFilter` 스캐폴딩 반영 |
+| `v1.4.7` | 26&#8209;11&#8209;19 | ROS2_JW | Approved | • Nav2 `behavior_server` 정정(`simulate_ahead_time: 0.5`)·좁은공간 탈출 튜닝(`robot_radius: 0.145`, `inflation: 0.19`, `planner 2Hz`), `patrol_node` 최단거리·선택 WP(`enabled`)·Option B 내부취소 추적·3초확정 20초 추종(40초 쿨다운, IDLE 포함) 반영 |
+| `v1.4.8` | 26&#8209;11&#8209;20 | ROS2_JW | Approved | • `speaker_node` 부팅 볼륨(`80%→95%`), `patrol_node` 지정순찰(`custom_order`)·추적 종료 `/tts/say` `"추적을 종료합니다."`·사람 감지 `1.7m(176px)` 통일 및 `FOLLOWING` 중 `/yolo/zone_enable=True` 유지 반영 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • `nav2_params.yaml` `vision_scan`(`/vision/scan`) 바닥장애물 레이어, `patrol_node` `/gesture/cmd`·`10.5V` 저전압 `dock` 복귀, `1.2m(250px)/30초/50초` 통일 및 Pi 5 `jta-web-monitor.service`(`inner_webui_launch.sh`) 부팅 자동화 반영 |
+| `v1.4.10` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • Pi 5 실기 부팅/내부 런처(`inner_*_launch.sh`)·`pi5_power_daemon.py`·`patrol_waypoints.yaml`(`dock`)·`detection_zones.json`·마스크(`keepout_mask.*`/`speed_mask.*`) 1:1 백업, `speaker_node` `~/music/song` 랜덤 선곡+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 반영 |
+| `v1.4.11` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • `nav2_params.yaml` `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlignCritic: 9.0`, `inflation_radius: 0.25`/`cost_scaling_factor: 7.0` 튜닝 반영 |
+| `v1.4.12` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • `stop.sh` CycloneDDS+`/motor_power false`, `patrol_node` `atan2` 우측 라이다 사각 해소·`goal_seq` 경합 차단·저전압 가드·`SIGTERM` 안전정지·추종종료 `"stop"`, `auto_localizer`/`camera_node` `monotonic()` 안정화, `run_robot_autostart.sh` 선행 중복검사, `speaker_node` `UACDemoV10`·`8s` 타임아웃·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생, `pi5_power_node` `/pi5/system_state`, `nav2_params` `raytrace 0.0`·`20Hz`·`base_footprint` 통일 반영 |
+| `v1.4.15` | 26&#8209;12&#8209;07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 Nav2 `MPPIController` 선회 확정 및 의자 다리·바닥 바퀴(+3cm) 대응 `nav2_params.yaml` 튜닝(`local_costmap` `robot_radius: 0.165`/`inflation: 0.30`/`cost_scaling: 5.5`, `global_costmap` `robot_radius: 0.160`/`inflation: 0.24`/`cost_scaling: 8.0`, `MPPI` `CostCritic: 5.5`/`PathAlign: 7.0`/`PathFollow: 6.0`/`PreferForward: 3.5`/`wz_std: 0.5`) 반영 |
+| **`v1.4.16`** | 26&#8209;12&#8209;08 | **ROS2_JW** | **Approved** | • `nav2_params.yaml` MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `inflation: 0.23`, `cost_scaling: 8.0`, `temperature: 0.45`, `CostCritic: 3.8`)·AMCL 경량화(`sigma_hit: 0.18`, `max_particles: 3000`, `max_beams: 90`), `patrol_node` `WP`+반응형 `FREE_ROAM` 듀얼 모드(`/scan`+`/vision/scan` 융합) 및 `auto_localizer` 시차 전진·yaw 공분산 수렴 개선 반영 |
 
 ---
 

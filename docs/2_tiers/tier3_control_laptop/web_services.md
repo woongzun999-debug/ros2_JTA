@@ -7,25 +7,25 @@
 - **목적**: 3-Tier 로봇 분산 시스템의 HMI(인간-기계 인터페이스), 3D 디지털 트윈 관제기, 시뮬레이터로서의 엔지니어링 의도 및 문제 해결 경험을 면접 및 기술 문서로 체계화.
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26-10-27 | ROS2_JW | Approved | • Docker GPU 패스스루, Gazebo 시간 충돌 해결 및 LLM 확장 분석서 제정 |
-| `v1.2.0` | 26-11-04 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` HUD 뷰어, 하이브리드 도커 런처 및 Zero-Dependency 원칙 수립 |
-| `v1.3.0` | 26-11-05 | ROS2_JW | Approved | • `:9999` WebUI 관제 서버(`ThreadingHTTPServer`) 및 비동기 MJPEG·텔레메트리 분리 |
-| `v1.3.1` | 26-11-05 | ROS2_JW | Approved | • 상주 웹 서비스(`:5555`, `:7777`, `:9999`, `:9418`) `systemd --user` 자동 부팅 명세 |
-| `v1.4.0` | 26-11-09 | ROS2_JW | Approved | • WebUI 실시간 모터 토크 제어(`POST /api/motor/torque`) 및 Pi 5 로컬 Nav2/SLAM 연동 |
-| `v1.4.1` | 26-11-16 | ROS2_JW | Approved | • WebUI PIN 인증 Nav2/SLAM 전환, 즉시 정지·`relocalize`·`full_reset` 및 대시보드 UX 개편 |
-| `v1.4.2` | 26-11-17 | ROS2_JW | Approved | • `/map` 3열 가두리·순찰/Teleop API, `10.8V/11.0V` 상단 전압바 및 `foxglove-bridge.service` 자동 기동 |
-| `v1.4.5` | 26-11-18 | ROS2_JW | Approved | • `/map` `/api/map/hazard_zones` 위험구간 저장, `/api/nav_goal` 단일 WP 이동, `/api/nav_cancel` 브레이크, E-STOP/모터 ON 복구, 주행 가능 배지 및 태블릿 UX 개선 |
-| `v1.4.6` | 26-11-18 | ROS2_JW | Approved | • `/` 기본 실시간 맵(`map.html`) 전환(`/dashboard` 분리), `WP`/`위험구간` 2-Tab, 대시보드 3단 VLM 채팅창(`/api/vlm/ask` + TTS 연동) |
-| `v1.4.7` | 26-11-19 | ROS2_JW | Approved | • `/api/patrol` 선택 WP(`selected_indices`), `LOCALIZING`(`위치 찾기 중...`) 배지, `FOLLOWING`·순찰 목표 배지 우선순위 교정 |
-| `v1.4.8` | 26-11-20 | ROS2_JW | Approved | • 원본 JPEG 패스스루(`/video_feed`) + 브라우저 `<canvas>` YOLO 오버레이(`/api/yolo`, `yolo_overlay.js`), `IS_PI5_LOCAL` Pi 5(`<PI5_IP>:9999`) 듀얼 모드, 지정순찰모드(`custom_order`) 및 `/map` 모바일 세로 스크롤 교정 |
-| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • `<canvas>` 바닥장애물(`/vision/floor_obstacles`)·제스처/ArUco 진행 배지 오버레이, 👍 Nav2+자동순찰/✋ Nav2 종료 비동기 핸들러, `🔌 현재 위치 충전소 지정`(`set_dock`) 및 OpenCR `NO_CONNECT` 시 상단 `🔴 OpenCR OFF` 교정 반영 |
-| `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • Pi 5 `:9999` `jta-web-monitor.service` & `inner_webui_launch.sh` 레포 1:1 백업 경로 링크 동기화 |
-| `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • 원자적 비상정지(`POST /api/estop`), 로컬 `/tailwind.js`(398KB) 100% 오프라인화, `Condition` 이벤트 기반 MJPEG, `mtime` 캐싱, SLAM `tf2_ros` 폴백, `IS_WEB_MASTER` 게이트, `/api/yolo` 사람 카운트다운 HUD(`3s/30s/50s`), 실측 `/pi5/system_state`·`/jetson/system_state` 텔레메트리, Keepout `0.15m`·`turn_seq` 경합 방지 반영 |
-| `v1.4.13` | 26-11-26 | ROS2_JW | Approved | • `/map` 좌표 디스플레이 상단 바닥 장애물 실시간 감도 슬라이더(`0%` 사용 안 함 기본값, `POST /api/floor/config` ↔ `/vision/floor_config`), `yolo_overlay.js` OFF 시 오버레이 숨김 및 Pi 5 독립 텔레그램 봇 브릿지(`jta_telegram_bot.py`, `GET /api/snapshot`) 반영 |
-| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • `/map` 상단 `📍 수동 이동모드` 토글(`toggleManualClickNav`), 클릭-드래그 구분(`pointerup`), 시안색 목표 마커 및 `POST /api/nav_xy`(`/goal_pose` 발행 + `NavigateToPose` 연동) 실기 배포 반영 |
-| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • `/map` `[🎯 WP 순찰]`/`[🧭 자유 주행]` 원클릭 토글(`setDriveMode`), `POST /api/patrol` `drive_mode` 전환, `GET /api/map_state` `teleop_locked` 노출 및 자동주행 중 `POST /api/cmd_vel`·`/api/cmd_vel/turn` `409 Conflict` 인터락 실기 배포 반영 |
+| `v1.0.0` | 26&#8209;10&#8209;27 | ROS2_JW | Approved | • Docker GPU 패스스루, Gazebo 시간 충돌 해결 및 LLM 확장 분석서 제정 |
+| `v1.2.0` | 26&#8209;11&#8209;04 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` HUD 뷰어, 하이브리드 도커 런처 및 Zero-Dependency 원칙 수립 |
+| `v1.3.0` | 26&#8209;11&#8209;05 | ROS2_JW | Approved | • `:9999` WebUI 관제 서버(`ThreadingHTTPServer`) 및 비동기 MJPEG·텔레메트리 분리 |
+| `v1.3.1` | 26&#8209;11&#8209;05 | ROS2_JW | Approved | • 상주 웹 서비스(`:5555`, `:7777`, `:9999`, `:9418`) `systemd --user` 자동 부팅 명세 |
+| `v1.4.0` | 26&#8209;11&#8209;09 | ROS2_JW | Approved | • WebUI 실시간 모터 토크 제어(`POST /api/motor/torque`) 및 Pi 5 로컬 Nav2/SLAM 연동 |
+| `v1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • WebUI PIN 인증 Nav2/SLAM 전환, 즉시 정지·`relocalize`·`full_reset` 및 대시보드 UX 개편 |
+| `v1.4.2` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `/map` 3열 가두리·순찰/Teleop API, `10.8V/11.0V` 상단 전압바 및 `foxglove-bridge.service` 자동 기동 |
+| `v1.4.5` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • `/map` `/api/map/hazard_zones` 위험구간 저장, `/api/nav_goal` 단일 WP 이동, `/api/nav_cancel` 브레이크, E-STOP/모터 ON 복구, 주행 가능 배지 및 태블릿 UX 개선 |
+| `v1.4.6` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • `/` 기본 실시간 맵(`map.html`) 전환(`/dashboard` 분리), `WP`/`위험구간` 2-Tab, 대시보드 3단 VLM 채팅창(`/api/vlm/ask` + TTS 연동) |
+| `v1.4.7` | 26&#8209;11&#8209;19 | ROS2_JW | Approved | • `/api/patrol` 선택 WP(`selected_indices`), `LOCALIZING`(`위치 찾기 중...`) 배지, `FOLLOWING`·순찰 목표 배지 우선순위 교정 |
+| `v1.4.8` | 26&#8209;11&#8209;20 | ROS2_JW | Approved | • 원본 JPEG 패스스루(`/video_feed`) + 브라우저 `<canvas>` YOLO 오버레이(`/api/yolo`, `yolo_overlay.js`), `IS_PI5_LOCAL` Pi 5(`<PI5_IP>:9999`) 듀얼 모드, 지정순찰모드(`custom_order`) 및 `/map` 모바일 세로 스크롤 교정 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • `<canvas>` 바닥장애물(`/vision/floor_obstacles`)·제스처/ArUco 진행 배지 오버레이, 👍 Nav2+자동순찰/✋ Nav2 종료 비동기 핸들러, `🔌 현재 위치 충전소 지정`(`set_dock`) 및 OpenCR `NO_CONNECT` 시 상단 `🔴 OpenCR OFF` 교정 반영 |
+| `v1.4.10` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • Pi 5 `:9999` `jta-web-monitor.service` & `inner_webui_launch.sh` 레포 1:1 백업 경로 링크 동기화 |
+| `v1.4.12` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • 원자적 비상정지(`POST /api/estop`), 로컬 `/tailwind.js`(398KB) 100% 오프라인화, `Condition` 이벤트 기반 MJPEG, `mtime` 캐싱, SLAM `tf2_ros` 폴백, `IS_WEB_MASTER` 게이트, `/api/yolo` 사람 카운트다운 HUD(`3s/30s/50s`), 실측 `/pi5/system_state`·`/jetson/system_state` 텔레메트리, Keepout `0.15m`·`turn_seq` 경합 방지 반영 |
+| `v1.4.13` | 26&#8209;11&#8209;26 | ROS2_JW | Approved | • `/map` 좌표 디스플레이 상단 바닥 장애물 실시간 감도 슬라이더(`0%` 사용 안 함 기본값, `POST /api/floor/config` ↔ `/vision/floor_config`), `yolo_overlay.js` OFF 시 오버레이 숨김 및 Pi 5 독립 텔레그램 봇 브릿지(`jta_telegram_bot.py`, `GET /api/snapshot`) 반영 |
+| `v1.4.15` | 26&#8209;12&#8209;07 | ROS2_JW | Approved | • `/map` 상단 `📍 수동 이동모드` 토글(`toggleManualClickNav`), 클릭-드래그 구분(`pointerup`), 시안색 목표 마커 및 `POST /api/nav_xy`(`/goal_pose` 발행 + `NavigateToPose` 연동) 실기 배포 반영 |
+| **`v1.4.16`** | 26&#8209;12&#8209;08 | **ROS2_JW** | **Approved** | • `/map` `[🎯 WP 순찰]`/`[🧭 자유 주행]` 원클릭 토글(`setDriveMode`), `POST /api/patrol` `drive_mode` 전환, `GET /api/map_state` `teleop_locked` 노출 및 자동주행 중 `POST /api/cmd_vel`·`/api/cmd_vel/turn` `409 Conflict` 인터락 실기 배포 반영 |
 | `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 의자 다리 학습용 합성 이미지 생성 및 RTX 4070 VLM 오토 라벨링 수록 |
 
 ---

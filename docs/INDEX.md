@@ -4,24 +4,24 @@
 > **엔지니어**: `ROS2_JW` | **점검일**: 2026-12-08
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26-11-05 | ROS2_JW | Approved | • `docs/` 4대 티어(1_master, 2_tiers, 3_daily_review, 4_career) 중앙 포털 최초 신설 |
-| `v1.4.1` | 26-11-16 | ROS2_JW | Approved | • CycloneDDS Unicast Peer, Lichtblick 관제, WebUI Nav2/SLAM 통합 일지 및 점검일 전수 동기화 |
-| `v1.4.2` | 26-11-17 | ROS2_JW | Approved | • `patrol_node` 다중 웨이포인트 순찰, WebUI `/map` 3열 가두리·전압바, `foxglove-bridge.service` 자동 기동 및 AMCL 복구 반영 |
-| `v1.4.3` | 26-11-17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + 경량 추론) 튜닝 및 전체 문서 체계 전수 정합성 동기화 |
-| `v1.4.4` | 26-11-17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`nav2_params.yaml` Pi 5 경량 튜닝) 반영 |
-| `v1.4.5` | 26-11-18 | ROS2_JW | Approved | • MPPI 실주행 검증, Costmap 좁은 틈 우회 완화 튜닝, Keepout/Speed 마스크, WebUI `/map` 태블릿 관제 고도화 반영 |
-| `v1.4.6` | 26-11-18 | ROS2_JW | Approved | • WebUI `/` 기본 실시간 맵 전환·`WP`/`위험구간` 2-Tab·대시보드 3단 VLM 채팅창(TTS 연동) 및 Jetson VLM `640×480` 순수 시각 우선 반영 |
-| `v1.4.7` | 26-11-19 | ROS2_JW | Approved | • Nav2 `behavior_server` 정정·좁은공간 탈출 튜닝, AMCL 맵 정리·확장, 최단거리/선택 WP/3초확정 음성·20초 추종(40초 쿨다운, IDLE 포함), WebUI `LOCALIZING`·배지 교정, 전 문서 `Approved`/`26-xx-xx` 표준화 |
-| `v1.4.8` | 26-11-20 | ROS2_JW | Approved | • WebUI 원본 JPEG 패스스루 + `<canvas>` YOLO 오버레이, `IS_PI5_LOCAL` Pi 5(`:9999`) 이전, 지정순찰(`custom_order`)·부팅 볼륨(`80%→95%`)·`1.7m` 통일 반영 |
-| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • 상시 바닥장애물(`/vision/scan`), ArUco 카드(`0~10`)+한손(✋/👍) Nav2·자동순찰 제어, `10.5V` 저전압 `dock` 복귀, `OpenCR OFF` UI 교정 및 `1.2m/30s/50s` 통일 |
-| `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • Pi 5·Jetson 실기 스크립트/설정/마스크 1:1 백업 & `launch_yolo11n.sh` 배포 동기화, `speaker_node.py` 랜덤 부팅곡(`~/music/song`)+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 |
-| `v1.4.11` | 26-11-24 | ROS2_JW | Approved | • Nav2 `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlign: 9.0`, `floor_obstacle_node` `beam_hold_sec=0.0`·`lateral_padding_m=0.03` 및 `process_specification.md` 신설 |
-| `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` 우측 라이다/`goal_seq`/저전압·WebUI `/api/estop`·`run_robot_autostart.sh`), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·바닥감도 완화(`confirm=4f`, `raytrace 0.0`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 및 하네스 `78 PASS` 전 문서 동기화 |
-| `v1.4.13` | 26-11-26 | ROS2_JW | Approved | • `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta-telegram-bot.service`, `/api/snapshot`) 실기 배포·검증 완료 |
-| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 실환경 제약으로 Nav2 MPPI 선회 확정, 의자 다리·바닥 바퀴(+3cm) 대응 `nav2_params.yaml` MPPI/Costmap 튜닝 및 WebUI `/map` 수동 클릭 이동(`📍 수동 이동모드`, `/api/nav_xy`) 실기 배포 |
-| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `temperature: 0.45`, `CostCritic: 3.8`), `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼모드(`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 실기 검증 |
+| `v1.0.0` | 26&#8209;11&#8209;05 | ROS2_JW | Approved | • `docs/` 4대 티어(1_master, 2_tiers, 3_daily_review, 4_career) 중앙 포털 최초 신설 |
+| `v1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • CycloneDDS Unicast Peer, Lichtblick 관제, WebUI Nav2/SLAM 통합 일지 및 점검일 전수 동기화 |
+| `v1.4.2` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `patrol_node` 다중 웨이포인트 순찰, WebUI `/map` 3열 가두리·전압바, `foxglove-bridge.service` 자동 기동 및 AMCL 복구 반영 |
+| `v1.4.3` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + 경량 추론) 튜닝 및 전체 문서 체계 전수 정합성 동기화 |
+| `v1.4.4` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`nav2_params.yaml` Pi 5 경량 튜닝) 반영 |
+| `v1.4.5` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • MPPI 실주행 검증, Costmap 좁은 틈 우회 완화 튜닝, Keepout/Speed 마스크, WebUI `/map` 태블릿 관제 고도화 반영 |
+| `v1.4.6` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • WebUI `/` 기본 실시간 맵 전환·`WP`/`위험구간` 2-Tab·대시보드 3단 VLM 채팅창(TTS 연동) 및 Jetson VLM `640×480` 순수 시각 우선 반영 |
+| `v1.4.7` | 26&#8209;11&#8209;19 | ROS2_JW | Approved | • Nav2 `behavior_server` 정정·좁은공간 탈출 튜닝, AMCL 맵 정리·확장, 최단거리/선택 WP/3초확정 음성·20초 추종(40초 쿨다운, IDLE 포함), WebUI `LOCALIZING`·배지 교정, 전 문서 `Approved`/`26-xx-xx` 표준화 |
+| `v1.4.8` | 26&#8209;11&#8209;20 | ROS2_JW | Approved | • WebUI 원본 JPEG 패스스루 + `<canvas>` YOLO 오버레이, `IS_PI5_LOCAL` Pi 5(`:9999`) 이전, 지정순찰(`custom_order`)·부팅 볼륨(`80%→95%`)·`1.7m` 통일 반영 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • 상시 바닥장애물(`/vision/scan`), ArUco 카드(`0~10`)+한손(✋/👍) Nav2·자동순찰 제어, `10.5V` 저전압 `dock` 복귀, `OpenCR OFF` UI 교정 및 `1.2m/30s/50s` 통일 |
+| `v1.4.10` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • Pi 5·Jetson 실기 스크립트/설정/마스크 1:1 백업 & `launch_yolo11n.sh` 배포 동기화, `speaker_node.py` 랜덤 부팅곡(`~/music/song`)+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 |
+| `v1.4.11` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • Nav2 `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlign: 9.0`, `floor_obstacle_node` `beam_hold_sec=0.0`·`lateral_padding_m=0.03` 및 `process_specification.md` 신설 |
+| `v1.4.12` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` 우측 라이다/`goal_seq`/저전압·WebUI `/api/estop`·`run_robot_autostart.sh`), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·바닥감도 완화(`confirm=4f`, `raytrace 0.0`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 및 하네스 `78 PASS` 전 문서 동기화 |
+| `v1.4.13` | 26&#8209;11&#8209;26 | ROS2_JW | Approved | • `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta-telegram-bot.service`, `/api/snapshot`) 실기 배포·검증 완료 |
+| `v1.4.15` | 26&#8209;12&#8209;07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 실환경 제약으로 Nav2 MPPI 선회 확정, 의자 다리·바닥 바퀴(+3cm) 대응 `nav2_params.yaml` MPPI/Costmap 튜닝 및 WebUI `/map` 수동 클릭 이동(`📍 수동 이동모드`, `/api/nav_xy`) 실기 배포 |
+| **`v1.4.16`** | 26&#8209;12&#8209;08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `temperature: 0.45`, `CostCritic: 3.8`), `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼모드(`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 실기 검증 |
 
 ---
 

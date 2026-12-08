@@ -6,15 +6,15 @@
 - **점검 방식**: 비파괴적(Read-Only) 원격 진단
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.10.27 | ROS2_JW | Approved | • Jetson Orin Nano 8GB 하드웨어 및 Docker 인프라 실측 스펙 제정 |
-| `v1.2.0` | 26.11.04 | ROS2_JW | Approved | • YOLO11s(`conf=0.60`), Qwen2-VL-2B(FP16), 16GB Swap 및 TUI 모드(`400MB`) 반영 |
-| `v1.3.0` | 26.11.10 | ROS2_JW | Approved | • Qwen2-VL 4-bit NF4 경량화(`VRAM 1.42GB`, `10.80s`) 및 YOLO11n 동시 상주 안착 |
-| `v1.4.0~1.4.1` | 26.11.16 | ROS2_JW | Approved | • CycloneDDS Unicast(`<LAN_SUBNET>` 고정) 및 45W 단독 전원 + `MAXN_SUPER (Mode 2)` 확정 |
-| `v1.4.9` | 26.11.23 | ROS2_JW | Approved | • `mediapipe==0.10.18` 컨테이너 격리 설치(`numpy 1.26.4`·`opencv`·`torch` 유지)<br>• `floor_obstacle_node.py` & `gesture_node.py` 워크스페이스 통합 반영 |
-| **`v1.4.10`** | 26.11.24 | **ROS2_JW** | **Approved** | • 호스트 상시 `network-failover.service`(`scripts/network_failover.py`, `install_failover.sh`, `test_failover_status.sh`) & `rotate_screen.sh` 1:1 백업<br>• `dobingda.mp3` Edge-TTS 안내 음성 연동 반영 |
-| `v2.0.0` | (예정) | ROS2_JW | 계획&nbsp;(Planned) | • 3cm 의자 다리 Sim2Real VLM 무인 라벨링 파이프라인 탑재 |
+| `v1.0.0` | 26&#8209;10&#8209;27 | ROS2_JW | Approved | • Jetson Orin Nano 8GB 하드웨어 및 Docker 인프라 실측 스펙 제정 |
+| `v1.2.0` | 26&#8209;11&#8209;04 | ROS2_JW | Approved | • YOLO11s(`conf=0.60`), Qwen2-VL-2B(FP16), 16GB Swap 및 TUI 모드(`400MB`) 반영 |
+| `v1.3.0` | 26&#8209;11&#8209;10 | ROS2_JW | Approved | • Qwen2-VL 4-bit NF4 경량화(`VRAM 1.42GB`, `10.80s`) 및 YOLO11n 동시 상주 안착 |
+| `v1.4.0~1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • CycloneDDS Unicast(`<LAN_SUBNET>` 고정) 및 45W 단독 전원 + `MAXN_SUPER (Mode 2)` 확정 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • `mediapipe==0.10.18` 컨테이너 격리 설치(`numpy 1.26.4`·`opencv`·`torch` 유지), `floor_obstacle_node.py` & `gesture_node.py` 워크스페이스 통합 반영 |
+| **`v1.4.10`** | 26&#8209;11&#8209;24 | **ROS2_JW** | **Approved** | • 호스트 상시 `network-failover.service`(`scripts/network_failover.py`, `install_failover.sh`, `test_failover_status.sh`) & `rotate_screen.sh` 1:1 백업 및 `dobingda.mp3` Edge-TTS 안내 음성 연동 반영 |
+| `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 3cm 의자 다리 Sim2Real VLM 무인 라벨링 파이프라인 탑재 |
 
 ---
 
@@ -27,9 +27,9 @@
 | **RAM (메모리)** | **8GB LPDDR5** | 총 **7.3 GiB** (가용 **6.3 GiB**, 사용 중 **1.0 GiB**, Swap 비활성화) |
 | **NVMe SSD** | Micron 2400 (512GB) | DRAM-less PCIe Gen4 NVMe, 루트 마운트 `/` (총 **467GB**, 사용 **74GB**, 여유 **370GB**, 사용률 **17%**) |
 | **전력 모드 (Power)** | **MAXN_SUPER (Mode 2)** | 최고 성능 프로파일로 설정됨 (`nvpmodel -q`) |
-| **네트워크 (Wi-Fi)** | Realtek RTL8822CE | 802.11ac PCIe 무선 LAN 인터페이스 (`wlP1p1s0`: **`<JETSON_IP>`/24**) |
+| **네트워크 (Wi-Fi)** | Realtek RTL8822CE | 802.11ac PCIe 무선 LAN 인터페이스 (`wlP1p1s0`: **<JETSON_IP>/24**) |
 | **네트워크 (이더넷)** | Realtek RTL8111/8168 | Gigabit Ethernet (`enP8p1s0`, 현재 Link Down) |
-| **가상 브리지** | L4T USB 브리지 | `l4tbr0` (`<USB_BRIDGE_IP>`) |
+| **가상 브리지** | L4T USB 브리지 | `l4tbr0` (<USB_BRIDGE_IP>) |
 
 ---
 
@@ -62,7 +62,7 @@
 - **`ros2_humble_dev`** (`my_ros2_robot:humble`):
   - 네트워크: `host` 모드
   - 바인드 마운트:
-    - `<JETSON_HOME>/ros2_ws` ➔ `/root/ros2_ws`
+    - `~/ros2_ws` ➔ `/root/ros2_ws`
     - `/dev` ➔ `/dev`
     - `/tmp/.X11-unix` ➔ `/tmp/.X11-unix`
   - 런타임: `nvidia`
@@ -105,7 +105,7 @@
 
 ## 5. 📂 Jetson 전용 워크스페이스 및 로봇 코드
 
-### 1) 호스트·컨테이너 동기화 워크스페이스: `<JETSON_HOME>/ros2_ws` ↔ `/root/ros2_ws`
+### 1) 호스트·컨테이너 동기화 워크스페이스: `~/ros2_ws` ↔ `/root/ros2_ws`
 - **`src/yolo11n`**: `yolo_detector` ROS 2 패키지 (GPU 실시간 추론 ➔ `/yolo/detections` 0.1ms JSON)
 - **`vlm_service_node.py`**: `Qwen2-VL-2B` 4-bit NF4 상주 브리핑 + `1.2m(h >= 250px)` 사람 근접 `dobingda.mp3`(Pi 5 Edge-TTS 안내 음성) 3초 확정 트리거
 - **`floor_obstacle_node.py`**: 전 구간 상시 바닥 장애물 감지(OpenCV LAB/에지 + `0.8s` 잔상) ➔ `/vision/scan` & `/vision/floor_obstacles`

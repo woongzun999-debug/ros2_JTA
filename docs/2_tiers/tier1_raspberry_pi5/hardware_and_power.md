@@ -6,14 +6,14 @@
 - **주요 역할**: 실로봇 하드웨어 I/O 허브 (CSI 카메라, 2D LiDAR, OpenCR 모터 구동계 직결)
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.10.27 | ROS2_JW | Approved | • Pi 5 하드웨어 스펙, OpenCR 직결 및 저전력(1.4GHz) 설정 최초 제정 |
-| `v1.2.0` | 26.11.04 | ROS2_JW | Approved | • USB 스피커 추가, 5.2V 5A 벅 컨버터 규격 제정, Linger 자동 기동 및 단일 GND 적용 |
-| `v1.3.0` | 26.11.09 | ROS2_JW | Approved | • 5.2V 5A 벅 컨버터 실측 검증(`vcgencmd: 0x0`) 및 USB 1.6A 출력 개방 |
-| `v1.4.0~1.4.1` | 26.11.16 | ROS2_JW | Approved | • CycloneDDS Unicast 전환, `640x480` Q90 15 FPS 및 `speaker_node` 볼륨/세레머니 탑재 |
-| **`v1.4.9`** | 26.11.23 | **ROS2_JW** | **Approved** | • `/battery_state` `9.0V < V <= 10.5V` 5초 지속 시 `patrol_node` `dock` 자동 복귀 및 `/pi5/battery_state` · `jta-web-monitor.service` 연동 반영 |
-| `v2.0.0` | (예정) | ROS2_JW | 계획&nbsp;(Planned) | • 실주행 중 배터리 전압 강하 및 패시브 쿨링 온도 실측 데이터 추가 |
+| `v1.0.0` | 26&#8209;10&#8209;27 | ROS2_JW | Approved | • Pi 5 하드웨어 스펙, OpenCR 직결 및 저전력(1.4GHz) 설정 최초 제정 |
+| `v1.2.0` | 26&#8209;11&#8209;04 | ROS2_JW | Approved | • USB 스피커 추가, 5.2V 5A 벅 컨버터 규격 제정, Linger 자동 기동 및 단일 GND 적용 |
+| `v1.3.0` | 26&#8209;11&#8209;09 | ROS2_JW | Approved | • 5.2V 5A 벅 컨버터 실측 검증(`vcgencmd: 0x0`) 및 USB 1.6A 출력 개방 |
+| `v1.4.0~1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • CycloneDDS Unicast 전환, `640x480` Q90 15 FPS 및 `speaker_node` 볼륨/세레머니 탑재 |
+| **`v1.4.9`** | 26&#8209;11&#8209;23 | **ROS2_JW** | **Approved** | • `/battery_state` `9.0V < V <= 10.5V` 5초 지속 시 `patrol_node` `dock` 자동 복귀 및 `/pi5/battery_state` · `jta-web-monitor.service` 연동 반영 |
+| `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 실주행 중 배터리 전압 강하 및 패시브 쿨링 온도 실측 데이터 추가 |
 
 ---
 
@@ -21,13 +21,13 @@
 
 | 항목 | 규격 및 부품명 | 점검 결과 / 세부 정보 |
 | :--- | :--- | :--- |
-| **보드&nbsp;모델** | Raspberry Pi 5 Model B Rev 1.1 | 최신 5세대 라즈베리파이 플래그십 보드 |
+| **보드 모델** | Raspberry Pi 5 Model B Rev 1.1 | 최신 5세대 라즈베리파이 플래그십 보드 |
 | **SoC** | Broadcom BCM2712 | 16nm 공정, 64-bit ARMv8.2-A 아키텍처 |
 | **CPU** | Quad-Core ARM Cortex-A76 | • **물리 코어**: 4 코어 (기본 클럭 2.4 GHz)<br>• **실제 운영 코어**: **2코어 활성 (Core 0, 1) / 2코어 오프라인 (Core 2, 3)**<br>• **설정 클럭**: **`arm_freq=1400 MHz` (언더클럭 적용)** |
-| **RAM&nbsp;(메모리)** | **8GB LPDDR4X-4267** | 총 **7.8 GiB** (가용 **7.4 GiB**, 사용 중 **358 MiB**, Swap 비활성화) |
+| **RAM (메모리)** | **8GB LPDDR4X-4267** | 총 **7.8 GiB** (가용 **7.4 GiB**, 사용 중 **358 MiB**, Swap 비활성화) |
 | **스토리지** | 16GB MicroSD (`/dev/mmcblk0p2`) | 총 **15 GB** (사용 **8.4 GB**, 여유 **5.1 GB**, 사용률 **63%**) |
-| **동작&nbsp;온도** | 온보드 열 관리 센서 | **54.3 °C** (안정적인 패시브 쿨링 동작 중) |
-| **무선&nbsp;네트워크** | 온보드 802.11ac Wi-Fi (`wlan0`) | IP: **`<PI5_IP>/24`** (CycloneDDS Unicast Peer 연동) |
+| **동작 온도** | 온보드 열 관리 센서 | **54.3 °C** (안정적인 패시브 쿨링 동작 중) |
+| **무선 네트워크** | 온보드 802.11ac Wi-Fi (`wlan0`) | IP: **`<PI5_IP>/24`** (CycloneDDS Unicast Peer 연동) |
 
 ---
 
@@ -45,13 +45,13 @@
 
 | 항목 | 상세 버전 및 구성 |
 | :--- | :--- |
-| **호스트&nbsp;OS** | **Ubuntu 24.04.5 LTS (Noble Numbat)** 64-bit (aarch64) |
-| **Linux&nbsp;커널** | `6.8.0-1065-raspi` (#69-Ubuntu SMP PREEMPT_DYNAMIC) |
-| **컨테이너&nbsp;환경** | **Distrobox (이름: `humble`)**<br>• 베이스 이미지: `docker.io/library/ros:humble-ros-base-jammy` (Ubuntu 22.04 기반)<br>• 시스템 계정 및 디바이스(`/dev`) 무오버헤드 통합 공유 |
-| **ROS&nbsp;2&nbsp;배포판** | **ROS 2 Humble Hawksbill** |
-| **RMW&nbsp;미들웨어** | `rmw_cyclonedds_cpp` (CycloneDDS Unicast Peer 모드) |
-| **ROS&nbsp;도메인** | **`ROS_DOMAIN_ID=30`** |
-| **DDS&nbsp;설정&nbsp;파일** | `config/cyclonedds.xml` (`<LAN_SUBNET>` 대역 고정, 노트북 `<LAPTOP_IP>`, 젯슨 `<JETSON_IP>`, 파이 `<PI5_IP>` 피어링) |
+| **호스트 OS** | **Ubuntu 24.04.5 LTS (Noble Numbat)** 64-bit (aarch64) |
+| **Linux 커널** | `6.8.0-1065-raspi` (#69-Ubuntu SMP PREEMPT_DYNAMIC) |
+| **컨테이너 환경** | **Distrobox (이름: `humble`)**<br>• 베이스 이미지: `docker.io/library/ros:humble-ros-base-jammy` (Ubuntu 22.04 기반)<br>• 시스템 계정 및 디바이스(`/dev`) 무오버헤드 통합 공유 |
+| **ROS 2 배포판** | **ROS 2 Humble Hawksbill** |
+| **RMW 미들웨어** | `rmw_cyclonedds_cpp` (CycloneDDS Unicast Peer 모드) |
+| **ROS 도메인** | **`ROS_DOMAIN_ID=30`** |
+| **DDS 설정 파일** | `config/cyclonedds.xml` (`<LAN_SUBNET>` 대역 고정, 노트북 `.11`, 젯슨 `.13`, 파이 `.18` 피어링) |
 
 ---
 

@@ -5,17 +5,17 @@
 > **문서 개요**: 본 문서는 `ros2_JTA` (3-Tier 분산 자율주행 및 객체인식 로봇 시스템)의 차기 고도화 아키텍처(v2.0 Target), 주행 환경 특화 안전 설계, 네트워크 트래픽 다이어트 및 무인 자율 순찰 미션 시나리오를 정의하는 마스터 기획·설계 명세서입니다.
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26-11-10 | ROS2_JW | Approved | • v2.0 독립 순찰, 경사로 Keep-out Zone, 컴퓨터실 Thin Obstacle 회피 및 원클릭 SLAM 로드맵 제정 |
-| `v1.4.1` | 26-11-16 | ROS2_JW | Approved | • Phase 3(CycloneDDS Unicast Peer 전환 및 WebUI Nav2/SLAM 인터락 제어) 구현 완료 상태 반영 |
-| `v1.4.2` | 26-11-17 | ROS2_JW | Approved | • 다중 웨이포인트 순찰(`patrol_node`), WebUI 2D 맵(`/map`), AMCL 납치 복구(`recovery_alpha`) 및 `foxglove-bridge.service` 자동 기동 반영 |
-| `v1.4.3` | 26-11-17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + `(448, 336)` 리사이즈·`max_new_tokens=32`·25s 쿨다운) 반영 및 전체 문서 동기화 |
-| `v1.4.4` | 26-11-17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`nav2_params.yaml` Pi 5 경량 튜닝) 반영 |
-| `v1.4.5` | 26-11-18 | ROS2_JW | Approved | • OpenCR `11.0V` 5초 지속 시 지정 충전소 자동 복귀(Section 8) 차기 로드맵 등재 |
-| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • Section 8 OpenCR 저전압 자동 복귀(`9.0V < V <= 10.5V` 5초 지속 ➔ `dock`) 및 WebUI `🔌 현재 위치 충전소 지정` 구현 완료 반영 |
-| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 실환경 제약(+3cm 바닥 바퀴 사각지대·5Hz LiDAR 플리커)으로 Nav2 `MPPIController` 선회 확정 및 의자 다리 대응 Costmap/MPPI 튜닝 반영 |
-| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝, `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼 모드(`/scan`+`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 완료 |
+| `v1.0.0` | 26&#8209;11&#8209;10 | ROS2_JW | Approved | • v2.0 독립 순찰, 경사로 Keep-out Zone, 컴퓨터실 Thin Obstacle 회피 및 원클릭 SLAM 로드맵 제정 |
+| `v1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • Phase 3(CycloneDDS Unicast Peer 전환 및 WebUI Nav2/SLAM 인터락 제어) 구현 완료 상태 반영 |
+| `v1.4.2` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • 다중 웨이포인트 순찰(`patrol_node`), WebUI 2D 맵(`/map`), AMCL 납치 복구(`recovery_alpha`) 및 `foxglove-bridge.service` 자동 기동 반영 |
+| `v1.4.3` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + `(448, 336)` 리사이즈·`max_new_tokens=32`·25s 쿨다운) 반영 및 전체 문서 동기화 |
+| `v1.4.4` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`nav2_params.yaml` Pi 5 경량 튜닝) 반영 |
+| `v1.4.5` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • OpenCR `11.0V` 5초 지속 시 지정 충전소 자동 복귀(Section 8) 차기 로드맵 등재 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • Section 8 OpenCR 저전압 자동 복귀(`9.0V < V <= 10.5V` 5초 지속 ➔ `dock`) 및 WebUI `🔌 현재 위치 충전소 지정` 구현 완료 반영 |
+| `v1.4.15` | 26&#8209;12&#8209;07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 실환경 제약(+3cm 바닥 바퀴 사각지대·5Hz LiDAR 플리커)으로 Nav2 `MPPIController` 선회 확정 및 의자 다리 대응 Costmap/MPPI 튜닝 반영 |
+| **`v1.4.16`** | 26&#8209;12&#8209;08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝, `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼 모드(`/scan`+`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 완료 |
 
 ---
 

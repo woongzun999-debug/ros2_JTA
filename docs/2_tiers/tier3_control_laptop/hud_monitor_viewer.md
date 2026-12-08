@@ -5,11 +5,11 @@
 > **작성자**: `ROS2_JW`
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.11.03 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` 비대칭 경량 HUD 오버레이 및 18650 배터리·라이다 시각화 명세 제정 |
-| `v1.4.0` | 26.11.16 | ROS2_JW | Approved | • `jta_camera` (`640x480`, 15 FPS) 및 `yolo11n` (`detector_node.py`) 최신 패키지 기준 현행화 |
-| **`v1.4.9`** | 26.11.23 | **ROS2_JW** | **Approved** | • `v1.4.9` 기준선 정합성 확인 (WebUI `<canvas>` 오버레이와 동일한 비대칭 JSON 분업 구조 유지) |
+| `v1.0.0` | 26&#8209;11&#8209;03 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` 비대칭 경량 HUD 오버레이 및 18650 배터리·라이다 시각화 명세 제정 |
+| `v1.4.0` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • `jta_camera` (`640x480`, 15 FPS) 및 `yolo11n` (`detector_node.py`) 최신 패키지 기준 현행화 |
+| **`v1.4.9`** | 26&#8209;11&#8209;23 | **ROS2_JW** | **Approved** | • `v1.4.9` 기준선 정합성 확인 (WebUI `<canvas>` 오버레이와 동일한 비대칭 JSON 분업 구조 유지) |
 
 ## 1. 개요 및 설계 배경
 기존 구조에서는 젯슨 Orin Nano가 YOLO 추론 결과를 화면에 보여주기 위해 매 프레임 `results[0].plot()` CPU 렌더링 및 `cv2.imencode()` JPEG 재인코딩(프레임당 15~25ms 소모)을 수행하고, 대용량 영상 스트림을 Wi-Fi로 재발행하여 통신 병목 및 젯슨 발열을 유발했습니다.

@@ -6,15 +6,15 @@
 - **시스템 역할**: **Tier 3 (3D 디지털 트윈 관제, RViz2 HMI, 시뮬레이션 및 데이터 허브)**
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.10.27 | ROS2_JW | Approved | • 관제 노트북 i7-12700H, 48GB RAM, RTX 4070 및 Docker 관제 스펙 제정 |
-| `v1.2.0` | 26.11.04 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` HUD 뷰어, 압축 스트림 디코딩 및 Zero-Dependency 확립 |
-| `v1.3.0` | 26.11.05 | ROS2_JW | Approved | • 상주 웹 서비스(`:5555`, `:7777`, `:9999`) 및 Git 데몬(`:9418`) `systemd` 자동 기동 |
-| `v1.4.0` | 26.11.16 | ROS2_JW | Approved | • Lichtblick v1.30.0 + `foxglove_bridge(:8765)` 도커/레이아웃 관제 스택 추가 |
-| `v1.4.2` | 26.11.17 | ROS2_JW | Approved | • `foxglove-bridge.service` 호스트 `systemd --user` 상시 자동 기동(`:8765`) 등록 |
-| **`v1.4.9`** | 26.11.23 | **ROS2_JW** | **Approved** | • WebUI `:9999` Pi 5(`<PI5_IP>:9999`, `jta-web-monitor.service`) 주력 이전 및 `<canvas>`·`dock` 지정·`OpenCR OFF` 반영 |
-| `v2.0.0` | (예정) | ROS2_JW | 계획&nbsp;(Planned) | • 실로봇 RViz2 60 FPS 렌더링 및 GPU VRAM 실측치 반영 |
+| `v1.0.0` | 26&#8209;10&#8209;27 | ROS2_JW | Approved | • 관제 노트북 i7-12700H, 48GB RAM, RTX 4070 및 Docker 관제 스펙 제정 |
+| `v1.2.0` | 26&#8209;11&#8209;04 | ROS2_JW | Approved | • `yolo_monitor_viewer.py` HUD 뷰어, 압축 스트림 디코딩 및 Zero-Dependency 확립 |
+| `v1.3.0` | 26&#8209;11&#8209;05 | ROS2_JW | Approved | • 상주 웹 서비스(`:5555`, `:7777`, `:9999`) 및 Git 데몬(`:9418`) `systemd` 자동 기동 |
+| `v1.4.0` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • Lichtblick v1.30.0 + `foxglove_bridge(:8765)` 도커/레이아웃 관제 스택 추가 |
+| `v1.4.2` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • `foxglove-bridge.service` 호스트 `systemd --user` 상시 자동 기동(`:8765`) 등록 |
+| **`v1.4.9`** | 26&#8209;11&#8209;23 | **ROS2_JW** | **Approved** | • WebUI `:9999` Pi 5(`<PI5_IP>:9999`, `jta-web-monitor.service`) 주력 이전 및 `<canvas>`·`dock` 지정·`OpenCR OFF` 반영 |
+| `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 실로봇 RViz2 60 FPS 렌더링 및 GPU VRAM 실측치 반영 |
 
 ---
 
@@ -23,10 +23,10 @@
 | 항목 | 상세 스펙 | 점검 결과 / 엔지니어링 특징 |
 | :--- | :--- | :--- |
 | **CPU** | **12th Gen Intel Core i7-12700H** | • **14 코어 / 20 스레드** (6 Performance-cores + 8 Efficient-cores)<br>• 최대 터보 부스트 **4.70 GHz** (기본 2.3 GHz), L3 캐시 24MB<br>• 멀티스레드 기반 RViz2 렌더링, Gazebo 물리 엔진 연산 완벽 수용 |
-| **RAM&nbsp;(메모리)** | **48 GB DDR5** | • 총 **46 GiB** (가용 **43 GiB**, 사용 중 **3.4 GiB**, 여유 40 GiB)<br>• 3D 시각화, 방대한 포인트 클라우드 로깅 및 고용량 SLM/LLM 모델 동시 적재 가능 |
-| **GPU&nbsp;(외장&nbsp;그래픽)** | **NVIDIA GeForce RTX 4070 Laptop GPU** | • **8 GB GDDR6** VRAM (TGP 최대 80W)<br>• 드라이버: **595.99.02**, CUDA: **13.2**<br>• 하드웨어 OpenGL/Vulkan 가속 및 텐서 코어 탑재 |
-| **스토리지&nbsp;(SSD)** | 512GB PCIe NVMe SSD (`/dev/nvme1n1p6`) | • 총 **492 GB** (사용 **234 GB**, 가용 **233 GB**, 사용률 **51%**)<br>• 대용량 ROS 2 Bag 데이터셋 및 도커 이미지 고속 I/O 보장 |
-| **네트워크&nbsp;(Wi-Fi)** | Intel Wi-Fi 6 / 6E 무선 어댑터 (`wlo1`) | • IP: **`<LAPTOP_IP>/24`**<br>• 5GHz 고속 무선 링크로 젯슨 및 라즈베리파이와 CycloneDDS Unicast Peer(`rmw_cyclonedds_cpp`, `config/cyclonedds.xml`) 연동 |
+| **RAM (메모리)** | **48 GB DDR5** | • 총 **46 GiB** (가용 **43 GiB**, 사용 중 **3.4 GiB**, 여유 40 GiB)<br>• 3D 시각화, 방대한 포인트 클라우드 로깅 및 고용량 SLM/LLM 모델 동시 적재 가능 |
+| **GPU (외장 그래픽)** | **NVIDIA GeForce RTX 4070 Laptop GPU** | • **8 GB GDDR6** VRAM (TGP 최대 80W)<br>• 드라이버: **595.99.02**, CUDA: **13.2**<br>• 하드웨어 OpenGL/Vulkan 가속 및 텐서 코어 탑재 |
+| **스토리지 (SSD)** | 512GB PCIe NVMe SSD (`/dev/nvme1n1p6`) | • 총 **492 GB** (사용 **234 GB**, 가용 **233 GB**, 사용률 **51%**)<br>• 대용량 ROS 2 Bag 데이터셋 및 도커 이미지 고속 I/O 보장 |
+| **네트워크 (Wi-Fi)** | Intel Wi-Fi 6 / 6E 무선 어댑터 (`wlo1`) | • IP: **`<LAPTOP_IP>/24`**<br>• 5GHz 고속 무선 링크로 젯슨 및 라즈베리파이와 CycloneDDS Unicast Peer(`rmw_cyclonedds_cpp`, `config/cyclonedds.xml`) 연동 |
 
 ---
 
@@ -65,7 +65,7 @@
 
 ## 4. 🌐 분산 ROS 2 통신 설정 (CycloneDDS Unicast Peer)
 
-- **단일 원본(SSOT)**: `ROS_DOMAIN_ID=30`, `rmw_cyclonedds_cpp`, 피어 목록(`<LAPTOP_IP>`, `<JETSON_IP>`, `<PI5_IP>`) 상세는 [`config/cyclonedds.xml`](../../../config/cyclonedds.xml) 및 [`master_specification.md` 2장](../../1_master/master_specification.md#2-분산-통신-네트워크-인프라-cyclonedds-unicast-peer)을 참조합니다.
+- **단일 원본(SSOT)**: `ROS_DOMAIN_ID=30`, `rmw_cyclonedds_cpp`, 피어 목록(`.11`, `.13`, `.18`) 상세는 [`config/cyclonedds.xml`](../../../config/cyclonedds.xml) 및 [`master_specification.md` 2장](../../1_master/master_specification.md#2-분산-통신-네트워크-인프라-cyclonedds-unicast-peer)을 참조합니다.
 
 ---
 

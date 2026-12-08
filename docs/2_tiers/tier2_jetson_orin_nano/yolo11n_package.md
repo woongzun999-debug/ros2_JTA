@@ -6,13 +6,13 @@
 > **작성자**: `ROS2_JW`
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.11.04 | ROS2_JW | Approved | • `yolo11n` ROS 2 패키지화, 0.1ms JSON 경량 발행 및 부팅 자동 실행 명세 최초 제정 |
-| `v1.4.0` | 26.11.16 | ROS2_JW | Approved | • `rmw_cyclonedds_cpp` / `CYCLONEDDS_URI` 전환 및 `v1.4.0` 환경 현행화 |
-| `v1.4.9` | 26.11.23 | ROS2_JW | Approved | • `launch_yolo11n.sh` 통합 런처 내 `vlm_service_node.py` · `floor_obstacle_node.py` · `gesture_node.py` 3종 병렬 자동 기동 반영 |
-| `v1.4.10` | 26.11.24 | ROS2_JW | Approved | • `launch_yolo11n.sh` `! pgrep -f` 중복 방지 가드 · `"$@"` 인자 · `cyclonedds.xml` 폴백 버전을 `scripts/sync_to_robot.sh`로 Jetson 실기 배포 동기화 |
-| **`v1.4.12`** | 26.11.24 | **ROS2_JW** | **Approved** | • `detector_node.py`·`yolo11n.launch.py` 기본값을 실기 표준(`yolo11s.pt`, `imgsz=640`, `conf=0.60`)으로 정렬(`yolo11n.pt` 경량 인자 옵션)<br>• 2초 주기 `/jetson/system_state` 실측 텔레메트리(RAM/Swap/온도) 발행, `network_failover.py` 무선 전환 시 유선 IP 삭제 및 `sync_to_robot.sh` Docker `install/` 동기화 반영 |
+| `v1.0.0` | 26&#8209;11&#8209;04 | ROS2_JW | Approved | • `yolo11n` ROS 2 패키지화, 0.1ms JSON 경량 발행 및 부팅 자동 실행 명세 최초 제정 |
+| `v1.4.0` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • `rmw_cyclonedds_cpp` / `CYCLONEDDS_URI` 전환 및 `v1.4.0` 환경 현행화 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • `launch_yolo11n.sh` 통합 런처 내 `vlm_service_node.py` · `floor_obstacle_node.py` · `gesture_node.py` 3종 병렬 자동 기동 반영 |
+| `v1.4.10` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • `launch_yolo11n.sh` `! pgrep -f` 중복 방지 가드 · `"$@"` 인자 · `cyclonedds.xml` 폴백 버전을 `scripts/sync_to_robot.sh`로 Jetson 실기 배포 동기화 |
+| **`v1.4.12`** | 26&#8209;11&#8209;24 | **ROS2_JW** | **Approved** | • `detector_node.py`·`yolo11n.launch.py` 기본값을 실기 표준(`yolo11s.pt`, `imgsz=640`, `conf=0.60`)으로 정렬(`yolo11n.pt` 경량 인자 옵션), 2초 주기 `/jetson/system_state` 실측 텔레메트리(RAM/Swap/온도) 발행, `network_failover.py` 무선 전환 시 유선 IP 삭제 및 `sync_to_robot.sh` Docker `install/` 동기화 반영 |
 
 ---
 
@@ -51,7 +51,7 @@ flowchart LR
 ## 3. `yolo11n` ROS 2 패키지 구조 및 상세 코드 분석
 
 ### 3.1 디렉토리 구조
-패키지 경로: `<JETSON_HOME>/ros2_ws/src/yolo11n` (컨테이너 내부: `/root/ros2_ws/src/yolo11n`)
+패키지 경로: `~/ros2_ws/src/yolo11n` (컨테이너 내부: `/root/ros2_ws/src/yolo11n`)
 
 ```text
 yolo11n/
@@ -167,7 +167,7 @@ sequenceDiagram
     Power ->> Host: 부팅 시작
     Host ->> Docker: Docker 데몬 활성화
     Docker ->> Container: restart=unless-stopped 정책으로 자동 Start
-    Host ->> Host: cron @reboot 트리거 (<JETSON_HOME>/run_yolo_autostart.sh)
+    Host ->> Host: cron @reboot 트리거 (~/run_yolo_autostart.sh)
     Note over Host: 10초 슬립 (네트워크 및 도커 안정화 대기)
     Host ->> Container: docker exec -d launch_yolo11n.sh 실행
     Container ->> Node: ros2 launch yolo11n yolo11n.launch.py
@@ -181,7 +181,7 @@ sequenceDiagram
    docker update --restart unless-stopped ros2_humble_dev
    ```
 
-2. **호스트 부팅 트리거 스크립트 (`<JETSON_HOME>/run_yolo_autostart.sh`)**:
+2. **호스트 부팅 트리거 스크립트 (`~/run_yolo_autostart.sh`)**:
    ```bash
    #!/bin/bash
    # 시스템 부팅 및 Docker 데몬 안정화 대기
@@ -202,10 +202,10 @@ sequenceDiagram
 
 3. **crontab 등록**:
    ```bash
-   @reboot <JETSON_HOME>/run_yolo_autostart.sh
+   @reboot ~/run_yolo_autostart.sh
    ```
 
-4. **통합 실행 래퍼 스크립트 (`<JETSON_HOME>/ros2_ws/launch_yolo11n.sh`, 레포: [`src/jetson/scripts/launch_yolo11n.sh`](../../../src/jetson/scripts/launch_yolo11n.sh))**:
+4. **통합 실행 래퍼 스크립트 (`~/ros2_ws/launch_yolo11n.sh`, 레포: [`src/jetson/scripts/launch_yolo11n.sh`](../../../src/jetson/scripts/launch_yolo11n.sh))**:
    ```bash
    #!/bin/bash
    source /opt/ros/humble/install/setup.bash
@@ -215,8 +215,8 @@ sequenceDiagram
    export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
    if [ -f /root/ros2_ws/cyclonedds.xml ]; then
        export CYCLONEDDS_URI=file:///root/ros2_ws/cyclonedds.xml
-   elif [ -f "$HOME/cyclonedds.xml" ]; then
-       export CYCLONEDDS_URI="file://$HOME/cyclonedds.xml"
+   elif [ -f ~/cyclonedds.xml ]; then
+       export CYCLONEDDS_URI=file://~/cyclonedds.xml
    fi
 
    # 1. Qwen2-VL 4-bit VLM 상주 노드 (VRAM 1.42GB)
@@ -245,7 +245,7 @@ sequenceDiagram
 ### 5.1 실시간 로그 확인
 ```bash
 # 호스트(<JETSON_USER>)에서 바로 로그 테일링
-tail -f <JETSON_HOME>/ros2_ws/yolo11n_autostart.log
+tail -f ~/ros2_ws/yolo11n_autostart.log
 
 # 정상 로그 예시:
 # [yolo_detector-1] >>> [YOLO11] 모델 로딩 중: /root/ros2_ws/yolo11s.pt (디바이스: 0, 해상도: 640, 임계값: 0.60, 시각화발행: False)
@@ -259,7 +259,7 @@ tail -f <JETSON_HOME>/ros2_ws/yolo11n_autostart.log
 docker exec ros2_humble_dev pkill -f yolo_detector
 
 # 수동으로 백그라운드 재실행
-<JETSON_HOME>/run_yolo_autostart.sh
+~/run_yolo_autostart.sh
 
 # 시각화 영상(RViz2 디버깅)을 켜고 실행하고 싶을 때
 docker exec -it ros2_humble_dev bash -c 'source /root/ros2_ws/install/setup.bash && ros2 launch yolo11n yolo11n.launch.py publish_annotated:=true'

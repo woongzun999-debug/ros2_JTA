@@ -4,16 +4,16 @@
 - **점검일**: 2026-11-23
 - **문서 위치**: `docs/2_tiers/tier1_raspberry_pi5/opencr_and_motor.md`
 - **대상 기기**: Raspberry Pi 5 (`<PI5_IP>:22`) 및 직결 OpenCR 제어보드 (`/dev/ttyACM0`)
-- **목적**: 엣지 하드웨어 허브로서의 라즈베리파이 5와 실시간 모터/센서 제어기인 OpenCR 보드의 하드웨어 스펙, 구동 펌웨어, 전력 관리 튜닝, 카메라 파이프라인의 엔지니어링 설계와 운용 명세를 체계화.
+- **목적**: 엣지 하드웨어 허브로서의 라즈베리파이 5와 실시간 모터/센서 제어기인 OpenCR 보드의 하드웨어 스펙, 구동 펌웨어, 전력 관리 튜닝, 카메라 파이프라인의 엔지니어링 의도를 면접 및 기술 문서 수준으로 체계화.
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.10.27 | ROS2_JW | Approved | • OpenCR 1.0 펌웨어 시퀀스, 전원 안정화 및 CSI 파이프라인 분석서 제정 |
-| `v1.2.0` | 26.11.09 | ROS2_JW | Approved | • 부팅 0.0 폭주 방지 가드레일, WebUI 토크 제어 API 및 `motor_*.sh` 반영 |
-| `v1.4.0~1.4.1` | 26.11.16 | ROS2_JW | Approved | • CycloneDDS 전환, `auto_localizer.py` 정지/플러시 보강 및 WebUI `full_reset` 연동 |
-| **`v1.4.9`** | 26.11.23 | **ROS2_JW** | **Approved** | • `/battery_state` `10.5V` 5초 저전압 `dock` 자동 복귀 및 OpenCR `NO_CONNECT` 시 WebUI `🔴 OpenCR OFF` 단절 표출 교정 |
-| `v2.0.0` | (예정) | ROS2_JW | 계획&nbsp;(Planned) | • 다이나믹셀 휠 엔코더 PID 튜닝 및 IMU 융합 필터 분석 추가 |
+| `v1.0.0` | 26&#8209;10&#8209;27 | ROS2_JW | Approved | • OpenCR 1.0 펌웨어 시퀀스, 전원 안정화 및 CSI 파이프라인 분석서 제정 |
+| `v1.2.0` | 26&#8209;11&#8209;09 | ROS2_JW | Approved | • 부팅 0.0 폭주 방지 가드레일, WebUI 토크 제어 API 및 `motor_*.sh` 반영 |
+| `v1.4.0~1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • CycloneDDS 전환, `auto_localizer.py` 정지/플러시 보강 및 WebUI `full_reset` 연동 |
+| **`v1.4.9`** | 26&#8209;11&#8209;23 | **ROS2_JW** | **Approved** | • `/battery_state` `10.5V` 5초 저전압 `dock` 자동 복귀 및 OpenCR `NO_CONNECT` 시 WebUI `🔴 OpenCR OFF` 단절 표출 교정 |
+| `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 다이나믹셀 휠 엔코더 PID 튜닝 및 IMU 융합 필터 분석 추가 |
 
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
         Firmware <--> Motors
     end
 
-    subgraph RPi5["🟢 Tier 1: Pi 5 Hub (PI5_IP)"]
+    subgraph RPi5["🟢 Tier 1: Pi 5 Hub (.18)"]
         direction TB
         TB3Node["<b>turtlebot3_node</b><br>• /dev/ttyACM0 (1Mbps)<br>• /odom, /tf, /cmd_vel"]:::t1
         LidarNode["<b>hlds_laser_publisher</b><br>• /scan (2D LiDAR)"]:::t1
@@ -45,8 +45,8 @@ flowchart LR
 
     subgraph DistNodes["🌐 분산 네트워크 노드 (CycloneDDS Unicast Peer)"]
         direction TB
-        Jetson["🟣 <b>Jetson (JETSON_IP)</b><br>• YOLO 객체인식<br>• 장애물 회피 (/cmd_vel)"]:::t2
-        Laptop["🔵 <b>Laptop (LAPTOP_IP)</b><br>• RViz2 3D 관제<br>• WebUI 모니터"]:::t3
+        Jetson["🟣 <b>Jetson (.13)</b><br>• YOLO 객체인식<br>• 장애물 회피 (/cmd_vel)"]:::t2
+        Laptop["🔵 <b>Laptop (.11)</b><br>• RViz2 3D 관제<br>• WebUI 모니터"]:::t3
     end
 
     OpenCR <===>|"USB CDC ACM (1Mbps)"| TB3Node
@@ -64,11 +64,11 @@ flowchart LR
 ### 📋 OpenCR 1.0 하드웨어 규격표
 | 구분 | 상세 규격 | 엔지니어링 특징 및 기능 |
 | :--- | :--- | :--- |
-| **메인&nbsp;MCU** | **STMicroelectronics STM32F746ZGT6** | • 32-bit ARM Cortex-M7 with FPU (최대 **216 MHz**)<br>• 1MB Flash Memory, 320KB SRAM<br>• 고성능 DSP 명령어셋 내장으로 실시간 모터 PID 및 필터링 고속 연산 |
-| **USB&nbsp;인터페이스** | ST Virtual COM Port (`/dev/ttyACM0`) | • VID:PID = `0483:5740`<br>• **1,000,000 bps (1 Mbps)** 초고속 CDC ACM 시리얼 통신으로 지연 없는 제어 패킷 전송 |
-| **모터&nbsp;드라이버&nbsp;인터페이스** | 다이나믹셀 전용 통신 포트 | • TTL 포트 (3-Pin) 및 RS-485 포트 (4-Pin)<br>• XM-430 등 다이나믹셀 스마트 액추에이터 데이지체인 제어 |
-| **내장&nbsp;센서** | 6축 IMU (MPU9250 / ICM-20648) | • 3축 자이로(Gyroscope) + 3축 가속도계(Accelerometer)<br>• 로봇의 각속도 및 기울기 실시간 측정 |
-| **전원&nbsp;회로** | 외부 11.1V ~ 12V 입력부 | • 로봇 구동 모터 전원(11.1V Li-Po)을 직접 공급받아 스텝다운 DC-DC 컨버터를 통해 MCU 및 센서 구동<br>• 라즈베리파이 5V 라인과 물리적으로 모터 전원이 분리되어 모터 역기전력 및 전압 강하 영향 차단 |
+| **메인 MCU** | **STMicroelectronics STM32F746ZGT6** | • 32-bit ARM Cortex-M7 with FPU (최대 **216 MHz**)<br>• 1MB Flash Memory, 320KB SRAM<br>• 고성능 DSP 명령어셋 내장으로 실시간 모터 PID 및 필터링 고속 연산 |
+| **USB 인터페이스** | ST Virtual COM Port (`/dev/ttyACM0`) | • VID:PID = `0483:5740`<br>• **1,000,000 bps (1 Mbps)** 초고속 CDC ACM 시리얼 통신으로 지연 없는 제어 패킷 전송 |
+| **모터 드라이버 인터페이스** | 다이나믹셀 전용 통신 포트 | • TTL 포트 (3-Pin) 및 RS-485 포트 (4-Pin)<br>• XM-430 등 다이나믹셀 스마트 액추에이터 데이지체인 제어 |
+| **내장 센서** | 6축 IMU (MPU9250 / ICM-20648) | • 3축 자이로(Gyroscope) + 3축 가속도계(Accelerometer)<br>• 로봇의 각속도 및 기울기 실시간 측정 |
+| **전원 회로** | 외부 11.1V ~ 12V 입력부 | • 로봇 구동 모터 전원(11.1V Li-Po)을 직접 공급받아 스텝다운 DC-DC 컨버터를 통해 MCU 및 센서 구동<br>• 라즈베리파이 5V 라인과 물리적으로 모터 전원이 분리되어 모터 역기전력 및 전압 강하 영향 차단 |
 
 ---
 
@@ -141,3 +141,21 @@ OpenCR 1.0에는 **TurtleBot3 Waffle Core 펌웨어**가 탑재되어 라즈베�
 ### 💡 Distrobox 채택의 이점
 - 일반 Docker 컨테이너와 달리 **호스트의 `/dev/ttyACM0`, `/dev/ttyUSB0`, CSI 카메라 장치 소켓, 사용자 파일 시스템을 100% 네이티브 성능으로 직접 공유**.
 - 백그라운드 가상화 오버헤드가 전혀 없어 CPU 자원을 센서 패킷 수집에 온전히 투입할 수 있습니다.
+
+---
+
+## 7. 🎯 면접관 기술 질문 대비 Q&A (Technical Interview Questions)
+
+### Q1. "OpenCR 보드와 라즈베리파이 5의 역할은 각각 어떻게 구분됩니까?"
+> **답변 핵심**:
+> * **OpenCR (하드 실시간 제어)**: STM32F746 Cortex-M7 마이크로컨트롤러를 탑재하여 마이크로초 단위의 엄격한 결정론적(Deterministic) 타이밍이 요구되는 모터 PID 속도 제어, 휠 엔코더 카운팅, IMU 센서 퓨전 및 배터리 ADC 감지를 전담합니다.
+> * **라즈베리파이 5 (비실시간 센서 허브 및 통신)**: Linux OS 기반으로 2D LiDAR 데이터 패킷 파싱, CSI 고속 카메라 영상 캡처/디모자이크, 그리고 CycloneDDS Unicast Peer를 통한 무선 네트워크 토픽 중계를 담당합니다.
+
+### Q2. "로봇 주행 중 발생한 라즈베리파이 5의 전원 차단 문제를 어떻게 진단하고 해결했나요?"
+> **답변 핵심**:
+> 5V 3A 보조배터리 사용 시 모터 기동과 고클럭 CPU 연산이 겹칠 때 피크 전류가 3A를 초과하여 배터리 OCP 보호회로가 트립되는 현상이었습니다. 이를 해결하기 위해 (1) 모터 전원을 11.1V 배터리로 완전 분리 격리하고, (2) `arm_freq=1400MHz` 언더클럭 및 4코어 중 2코어를 오프라인 처리하여 CPU 피크 소비 전력을 40% 이상 절감함으로써 셧다운을 원천 차단했습니다.
+
+### Q3. "Wi-Fi 네트워크 환경에서 로봇 관제 및 영상 전송 지연을 어떻게 극복했습니까?"
+> **답변 핵심**:
+> 1. 공유기 환경에서 빈번하게 유실되는 멀티캐스트 대신 `config/cyclonedds.xml` (`rmw_cyclonedds_cpp`, `<LAN_SUBNET>` 대역 고정)을 구성하여 3대 기기 간 1:1 유니캐스트 피어링을 적용했습니다.
+> 2. 640x480 JPEG(Q90, 15 FPS) 압축 스트림과 Queue Size=1, On-Demand Raw 발행을 결합해 Wi-Fi 전송 대역폭을 절약하고 초저지연 스트리밍을 구현했습니다.

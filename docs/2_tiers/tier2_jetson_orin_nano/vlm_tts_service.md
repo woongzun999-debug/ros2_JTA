@@ -7,19 +7,19 @@
 - **목적**: 엣지 AI 로봇 시스템 내 Jetson Orin Nano의 하드웨어, 컨테이너, 통신, VLM/YOLO 알고리즘별 기능과 엔지니어링 의도를 체계적으로 정리하여 기술 문서 및 면접 포트폴리오로 활용.
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정&nbsp;일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26-10-27 | ROS2_JW | Approved | • Ampere GPU, avoid.py 회피 및 YOLO 실시간 큐잉 분석서 제정 |
-| `v1.4.0~1.4.1` | 26-11-16 | ROS2_JW | Approved | • VLM 4-bit NF4 상주(`1.42GB`), YOLO 30ms 근접 트리거 및 CycloneDDS 전환 반영 |
-| `v1.4.3` | 26-11-17 | ROS2_JW | Approved | • VLM Option A(`448x336`, `32 tokens`, `25s` 쿨다운, `"즉시"` 프레임 추론) 반영 |
-| `v1.4.6` | 26-11-18 | ROS2_JW | Approved | • 수동 VLM 순수 시각 우선(`allow_person_alert=False`), 사람 감지 후처리 프리픽스, `640×480` 해상도 복구, 영어 시각 지시 프롬프트(`40 tokens`) 및 CLI 전용 `/vlm/chat_query` ↔ `/vlm/chat_response` 분리 반영 |
-| `v1.4.7` | 26-11-19 | ROS2_JW | Approved | • `vlm_service_node.py` 사람 근접 음성 트리거 거리 `2.0m`(`h >= 150px`) 확장, `3초` 연속 감지 확정 시 즉시 `dobingda.mp3` 재생(추종 동시 시작) 및 확정 시점 기준 `40초` 쿨다운 반영 |
-| `v1.4.8` | 26-11-20 | ROS2_JW | Approved | • `vlm_service_node.py` 사람 근접 음성 트리거 기준을 `1.7m`(`h >= 176px`)로 통일 반영 |
-| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • `vlm_service_node.py` 사람 근접 트리거 `1.2m(h >= 250px)` · `50초` 쿨다운 통일, 상시 바닥장애물(`floor_obstacle_node.py` `/vision/scan`) 및 ArUco+한손 제어(`gesture_node.py` `/gesture/cmd`) 추가 |
-| `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • `vlm_service_node.py` 코드 변경 없이 Pi 5 `~/music/dobingda.mp3` Edge-TTS 4단 안내 음성 대체 연동 반영 |
-| `v1.4.11` | 26-11-24 | ROS2_JW | Approved | • `floor_obstacle_node.py` `beam_hold_sec=0.0`(회전 잔상 제거, Nav2 `vision_obstacle_layer` 위임) 및 `lateral_padding_m=0.03` 반영 |
-| `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • `vlm_service_node.py` Pure On-Demand(`background_loop_enabled=False`)·Lazy JPEG 디코딩·비차단 락·`conf>=0.50`·`monotonic()`·미사용 `/tts/say` 제거, `floor_obstacle_node.py` 감도 완화(`18.0/38.0/650px/confirm=4`, 반사광 억제), `gesture_node.py` 손가락 굽힘 데드밴드 교정(`<=1.05`) 반영 |
-| **`v1.4.13`** | 26-11-26 | **ROS2_JW** | **Approved** | • `floor_obstacle_node.py` 기본값 `enabled=False, sensitivity=0`(사용 안 함) 전환 및 `/vision/floor_config` JSON 기반 실시간 감도(`0~100%`)·OFF 시 OpenCV 생략 + 클리어 스캔 발행 반영 |
+| `v1.0.0` | 26&#8209;10&#8209;27 | ROS2_JW | Approved | • Ampere GPU, avoid.py 회피 및 YOLO 실시간 큐잉 분석서 제정 |
+| `v1.4.0~1.4.1` | 26&#8209;11&#8209;16 | ROS2_JW | Approved | • VLM 4-bit NF4 상주(`1.42GB`), YOLO 30ms 근접 트리거 및 CycloneDDS 전환 반영 |
+| `v1.4.3` | 26&#8209;11&#8209;17 | ROS2_JW | Approved | • VLM Option A(`448x336`, `32 tokens`, `25s` 쿨다운, `"즉시"` 프레임 추론) 반영 |
+| `v1.4.6` | 26&#8209;11&#8209;18 | ROS2_JW | Approved | • 수동 VLM 순수 시각 우선(`allow_person_alert=False`), 사람 감지 후처리 프리픽스, `640×480` 해상도 복구, 영어 시각 지시 프롬프트(`40 tokens`) 및 CLI 전용 `/vlm/chat_query` ↔ `/vlm/chat_response` 분리 반영 |
+| `v1.4.7` | 26&#8209;11&#8209;19 | ROS2_JW | Approved | • `vlm_service_node.py` 사람 근접 음성 트리거 거리 `2.0m`(`h >= 150px`) 확장, `3초` 연속 감지 확정 시 즉시 `dobingda.mp3` 재생(추종 동시 시작) 및 확정 시점 기준 `40초` 쿨다운 반영 |
+| `v1.4.8` | 26&#8209;11&#8209;20 | ROS2_JW | Approved | • `vlm_service_node.py` 사람 근접 음성 트리거 기준을 `1.7m`(`h >= 176px`)로 통일 반영 |
+| `v1.4.9` | 26&#8209;11&#8209;23 | ROS2_JW | Approved | • `vlm_service_node.py` 사람 근접 트리거 `1.2m(h >= 250px)` · `50초` 쿨다운 통일, 상시 바닥장애물(`floor_obstacle_node.py` `/vision/scan`) 및 ArUco+한손 제어(`gesture_node.py` `/gesture/cmd`) 추가 |
+| `v1.4.10` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • `vlm_service_node.py` 코드 변경 없이 Pi 5 `~/music/dobingda.mp3` Edge-TTS 4단 안내 음성 대체 연동 반영 |
+| `v1.4.11` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • `floor_obstacle_node.py` `beam_hold_sec=0.0`(회전 잔상 제거, Nav2 `vision_obstacle_layer` 위임) 및 `lateral_padding_m=0.03` 반영 |
+| `v1.4.12` | 26&#8209;11&#8209;24 | ROS2_JW | Approved | • `vlm_service_node.py` Pure On-Demand(`background_loop_enabled=False`)·Lazy JPEG 디코딩·비차단 락·`conf>=0.50`·`monotonic()`·미사용 `/tts/say` 제거, `floor_obstacle_node.py` 감도 완화(`18.0/38.0/650px/confirm=4`, 반사광 억제), `gesture_node.py` 손가락 굽힘 데드밴드 교정(`<=1.05`) 반영 |
+| **`v1.4.13`** | 26&#8209;11&#8209;26 | **ROS2_JW** | **Approved** | • `floor_obstacle_node.py` 기본값 `enabled=False, sensitivity=0`(사용 안 함) 전환 및 `/vision/floor_config` JSON 기반 실시간 감도(`0~100%`)·OFF 시 OpenCV 생략 + 클리어 스캔 발행 반영 |
 
 ---
 

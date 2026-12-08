@@ -4,76 +4,13 @@
 - **문서 위치**: `docs/1_master/process_specification.md`
 - **대상 시스템**: `ros2_JTA` (Tier 1 Raspberry Pi 5 + Tier 2 Jetson Orin Nano + Tier 3 Control Laptop)
 - **목적**: 부팅부터 자율주행·비전 AI·음성·관제·장애 복구까지 실제 동작하는 모든 OS 데몬, 컨테이너, ROS 2 패키지/노드, 설정 파라미터, 토픽/서비스 계약 및 상태 전이를 학습·실무 참조용으로 체계화
-- **점검일**: 2026-11-24
-
-<style>
-@page {
-  size: A4 portrait;
-  margin: 12mm 11mm 12mm 11mm;
-}
-.page-break {
-  page-break-before: always;
-  break-before: page;
-}
-@media print {
-  html, body, .md-body {
-    font-size: 9.5pt !important;
-    line-height: 1.4 !important;
-    color: #111827 !important;
-    background: #ffffff !important;
-  }
-  h1 { font-size: 13.5pt !important; margin: 6pt 0 4.5pt 0 !important; padding-bottom: 2.5pt !important; border-bottom: 0.8pt solid #94a3b8 !important; break-after: avoid !important; }
-  h2 { font-size: 11.2pt !important; margin: 7pt 0 3.5pt 0 !important; break-after: avoid !important; }
-  h3 { font-size: 10.2pt !important; margin: 6pt 0 2.5pt 0 !important; break-after: avoid !important; }
-  p, ul, ol { margin: 2pt 0 4.5pt 0 !important; }
-  li { margin-bottom: 1.5pt !important; }
-  hr { margin: 6pt 0 !important; border-color: #cbd5e1 !important; }
-  table, .md-body table {
-    display: table !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
-    font-size: 8.4pt !important;
-    line-height: 1.32 !important;
-    margin: 3.5pt 0 7pt 0 !important;
-    overflow: visible !important;
-  }
-  table:has(thead tr th:nth-child(2):last-child) th:nth-child(1),
-  table:has(thead tr th:nth-child(2):last-child) td:nth-child(1) { width: 24% !important; }
-  table:has(thead tr th:nth-child(2):last-child) th:nth-child(2),
-  table:has(thead tr th:nth-child(2):last-child) td:nth-child(2) { width: 76% !important; }
-  table:has(thead tr th:nth-child(3):last-child) th:nth-child(1),
-  table:has(thead tr th:nth-child(3):last-child) td:nth-child(1) { width: 27% !important; }
-  table:has(thead tr th:nth-child(3):last-child) th:nth-child(2),
-  table:has(thead tr th:nth-child(3):last-child) td:nth-child(2) { width: 27% !important; }
-  table:has(thead tr th:nth-child(3):last-child) th:nth-child(3),
-  table:has(thead tr th:nth-child(3):last-child) td:nth-child(3) { width: 46% !important; }
-  table:has(thead tr th:nth-child(4):last-child) th:nth-child(1),
-  table:has(thead tr th:nth-child(4):last-child) td:nth-child(1) { width: 15% !important; }
-  table:has(thead tr th:nth-child(4):last-child) th:nth-child(2),
-  table:has(thead tr th:nth-child(4):last-child) td:nth-child(2) { width: 11% !important; }
-  table:has(thead tr th:nth-child(4):last-child) th:nth-child(3),
-  table:has(thead tr th:nth-child(4):last-child) td:nth-child(3) { width: 12% !important; }
-  table:has(thead tr th:nth-child(4):last-child) th:nth-child(4),
-  table:has(thead tr th:nth-child(4):last-child) td:nth-child(4) { width: 62% !important; }
-  thead { display: table-header-group !important; }
-  tr { break-inside: avoid !important; page-break-inside: avoid !important; }
-  th, td { padding: 3pt 4pt !important; vertical-align: top !important; white-space: normal !important; word-break: break-word !important; overflow-wrap: anywhere !important; border: 0.5pt solid #cbd5e1 !important; }
-  th { background: #f1f5f9 !important; font-weight: 700 !important; color: #0f172a !important; }
-  code { font-size: 8.1pt !important; white-space: pre-wrap !important; word-break: break-word !important; overflow-wrap: anywhere !important; padding: 0.4pt 2pt !important; background: #f1f5f9 !important; color: #0f172a !important; }
-  pre { font-size: 8pt !important; line-height: 1.34 !important; padding: 5pt 7pt !important; margin: 3.5pt 0 6pt 0 !important; white-space: pre-wrap !important; word-break: break-word !important; overflow-wrap: anywhere !important; max-width: 100% !important; background: #f8fafc !important; border: 0.5pt solid #cbd5e1 !important; break-inside: avoid !important; }
-  pre code { font-size: 8pt !important; padding: 0 !important; background: transparent !important; }
-  blockquote { margin: 4pt 0 6pt 0 !important; padding: 4pt 8pt !important; font-size: 8.8pt !important; border-left: 2.5pt solid #64748b !important; background: #f8fafc !important; break-inside: avoid !important; }
-  .mermaid, .mermaid svg, svg { max-width: 100% !important; max-height: 138mm !important; width: auto !important; height: auto !important; display: block !important; margin: 0 auto !important; break-inside: avoid !important; }
-}
-</style>
+- **점검일**: 2026-12-08
 
 ### 문서 버전 관리 (Document Version Control)
-| 버전 (상태) | 개정 일자 | 작성자 | 변경 및 개정 내역 |
+| 버전 (상태) | 개정&nbsp;일자 | 작성자 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :--- |
-| `v1.4.11`<br>(Approved) | 26-11-24 | ROS2_JW | • 3-Tier 실행 프로세스 명세서 최초 작성, 패키지 3종 구조·노드별 파라미터·`nav2_params.yaml` 상세 설정 정리 및 A4 인쇄/PDF 페이지 맞춤 최적화 |
-| **`v1.4.12`**<br>(Approved) | 26-11-24 | **ROS2_JW** | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` `atan2`/`goal_seq`/`SIGTERM`·WebUI `/api/estop`·`run_robot_autostart.sh` 선행 중복검사), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·`raytrace_min_range: 0.0`·`base_footprint`·`20Hz`·바닥감도(`confirm=4f`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 반영 |
+| `v1.4.11`<br>(Approved) | 26&#8209;11&#8209;24 | ROS2_JW | • 3-Tier 실행 프로세스 명세서 최초 작성, 패키지 3종 구조·노드별 파라미터·`nav2_params.yaml` 상세 설정 정리 및 A4 인쇄/PDF 페이지 맞춤 최적화 |
+| **`v1.4.12`**<br>(Approved) | 26&#8209;11&#8209;24 | **ROS2_JW** | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` `atan2`/`goal_seq`/`SIGTERM`·WebUI `/api/estop`·`run_robot_autostart.sh` 선행 중복검사), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·`raytrace_min_range: 0.0`·`base_footprint`·`20Hz`·바닥감도(`confirm=4f`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 반영 |
 
 ---
 
