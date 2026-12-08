@@ -4,6 +4,45 @@
 
 ---
 
+## [v1.4.16] - 2026-12-08
+
+### 🎯 핵심 릴리즈 요약
+**Nav2 `MPPIController` 2·3차 실차 타이트 튜닝, 웨이포인트 없는 실내 자율 탐색용 반응형 `FREE_ROAM` + `WP` 듀얼 주행 모드(`/scan` + Jetson `/vision/scan` 융합), WebUI 원클릭 모드 토글 및 자동주행 Teleop 인터락(`409`), AMCL 전역 위치 찾기(`auto_localizer.py`) 시차·수렴 개선**을 구현해 Pi 5 실차 테스트를 모두 완료했습니다.
+
+### 🚀 세부 변경 내역
+- **Nav2 MPPI · Local Costmap 2·3차 타이트 튜닝 (`src/pi5/jta_bringup/config/nav2_params.yaml`)**:
+  - `local_costmap`: 좁은 통로에서의 주저·정지 현상을 해소하기 위해 `robot_radius: 0.165 ➔ 0.155 ➔ 0.145`, `inflation_radius: 0.30 ➔ 0.27 ➔ 0.23`, `cost_scaling_factor: 5.5 ➔ 6.5 ➔ 8.0` 조정.
+  - `MPPIController`: `temperature: 0.3 ➔ 0.45`(궤적 블렌딩·코너 회전감 개선), `CostCritic: 5.5 ➔ 4.8 ➔ 3.8`, `PreferForwardCritic: 3.5 ➔ 4.2`, `PathAlignCritic: 7.0 ➔ 6.0`, `PathAngleCritic: 2.0 ➔ 2.5` 실기 검증 완료.
+- **`WP` + 반응형 `FREE_ROAM` 듀얼 주행 모드 (`src/pi5/jta_bringup/jta_bringup/patrol_node.py`)**:
+  - `drive_mode` 파라미터·`/patrol/set_drive_mode`·`/patrol/drive_mode`(`TRANSIENT_LOCAL`) 추가, Nav2 `/cmd_vel` 충돌 없이 20Hz `_free_roam_tick` 제어.
+  - 정면 `±35°` 확장 + 2nd-min(얇은 의자 다리 감지) + `0.38~0.75m` 사전 감속 연속 커브 회피 + 측면 `0.38m` 벽 밀어내기 + `/scan` & Jetson `/vision/scan`(`15.04Hz`, `BEST_EFFORT`) 융합 적용.
+  - AMCL, 3초 사람 추종(`dobingda` + 30s 서보잉 후 `FREE_ROAM` 복귀), `/gesture/cmd`, `10.5V` 저전압 `dock` 복귀 안전 기능 전부 유지.
+- **WebUI 모드 토글 & 자동주행 Teleop 인터락 (`web_monitor_server.py`, `map.html`)**:
+  - `/api/patrol` `drive_mode` 전환 및 `/api/map_state` `teleop_locked` 필드 추가, `is_auto_driving_active()` 기반 `/api/cmd_vel`·`/api/cmd_vel/turn` `409 Conflict` 차단.
+  - `/map` UI `[🎯 WP 순찰]` / `[🧭 자유 주행]` 원클릭 토글, `FREE_ROAM` 배지 및 잠금 시 Teleop 패드·WASD 비활성 연동.
+- **AMCL 전역 위치 찾기 개선 (`auto_localizer.py`, `nav2_params.yaml`)**:
+  - 회전 속도 `0.50 ➔ 0.40 rad/s`, 1차 회전(8초) 미수렴 시 `/scan >= 0.55m` 확인 후 2초 전진(`0.10 m/s`) 시차 확보, 수렴 판정 `cov_xy <= 0.06` & `cov_yaw <= 0.08`(최소 `5.0s` 보장, 최대 `25.0s`), `nomotion_update` 5회 + 주기 보조 호출.
+  - `amcl`: `sigma_hit: 0.08 ➔ 0.18`, `max_particles: 5000 ➔ 3000`, `max_beams: 180 ➔ 90` 경량화.
+
+---
+
+## [v1.4.15] - 2026-12-07
+
+### 🎯 핵심 릴리즈 요약
+**Isaac Lab `3.0.0` RL 장애물 회피(`Jta-WaffleNav-Direct`) 및 ROS 2 ONNX 추론 노드 실기 검증을 수행한 뒤, 실기 물리 제약(+3cm 바닥 바퀴 사각지대·5Hz LiDAR 플리커·Sim-to-Real 갭)을 근거로 프로덕션 주행 스택을 Nav2 `MPPIController`로 선회하고 Costmap·MPPI 파라미터를 정밀 튜닝**했습니다. 또한 **Pi 5 WebUI `/map` 수동 클릭 이동(`📍 수동 이동모드`)**을 구현·배포했습니다.
+
+### 🚀 세부 변경 내역
+- **Nav2 MPPI · Costmap 의자 다리·바닥 바퀴(+3cm) 대응 튜닝 (`src/pi5/jta_bringup/config/nav2_params.yaml`)**:
+  - `local_costmap`: `robot_radius: 0.145 ➔ 0.165`, `inflation_radius: 0.25 ➔ 0.30`, `cost_scaling_factor: 7.0 ➔ 5.5`로 조정해 라이다 사각지대의 +3cm 바닥 바퀴 여유 우회 확보.
+  - `global_costmap`: `robot_radius: 0.145 ➔ 0.160`, `inflation_radius: 0.19 ➔ 0.24`, `cost_scaling_factor: 15.0 ➔ 8.0`.
+  - `MPPIController`: `CostCritic: 4.0 ➔ 5.5`(`near_goal_distance: 1.0 ➔ 0.8`), `PathAlignCritic: 9.0 ➔ 7.0`, `PathFollowCritic: 5.0 ➔ 6.0`, `PreferForwardCritic: 5.0 ➔ 3.5`, `wz_std: 0.4 ➔ 0.5`로 좁은 구간 회피·회전/후진 샘플링 유연화 후 Pi 5(`<PI5_IP>`) 실기 반영 완료.
+- **Pi 5 WebUI 수동 클릭 이동 실기 배포 (`web_monitor_server.py`, `map.html`)**:
+  - `POST /api/nav_xy`, `/goal_pose` 발행(`send_xy_goal`) 및 `/map` 상단 `📍 수동 이동모드` 토글·클릭-드래그 구분 UI 추가 후 `<PI5_IP>:~/jta_web/` 배포 및 `jta-web-monitor` `active` 확인.
+- **Isaac Lab RL & ROS 2 ONNX 추론 실험 (보존 / 아키텍처 선회 근거 확보)**:
+  - V2~V4-fix 512-env 학습(`Mean reward +19.28~+23.35`, `std 0.23~0.24`) 및 단일 번들 ONNX(`waffle_nav_policy.onnx`, `152,981 bytes`)·`waffle_onnx_nav_node.py` 실기 검증 후, 실환경 제약 분석 결과를 반영해 최종 주행은 Nav2 MPPI로 확정.
+
+---
+
 ## [Unreleased / Roadmap] - 차기 개발 계획
 
 ### 🎯 [v1.2.0 계획] - SLAM / Nav2 정밀 자율주행 및 온디바이스 에지 안정화
@@ -316,6 +355,45 @@
   - [`scripts/sync_from_robot.sh`](scripts/sync_from_robot.sh): 로봇 기기에서 수정한 코드를 로컬로 원클릭 풀(Pull)하는 도구.
 - **에이전트 헌법 및 스킬 규약**:
   - 최상위 규약([`AGENTS.md`](AGENTS.md))에 압축 토픽 인터페이스 계약 공식 반영.
+
+---
+
+## [v1.4.16] - 2026-12-08
+
+### 🎯 핵심 릴리즈 요약
+**Nav2 `MPPIController` 2·3차 실차 타이트 튜닝, 웨이포인트 없는 실내 자율 탐색용 반응형 `FREE_ROAM` + `WP` 듀얼 주행 모드(`/scan` + Jetson `/vision/scan` 융합), WebUI 원클릭 모드 토글 및 자동주행 Teleop 인터락(`409`), AMCL 전역 위치 찾기(`auto_localizer.py`) 시차·수렴 개선**을 구현해 Pi 5 실차 테스트를 모두 완료했습니다.
+
+### 🚀 세부 변경 내역
+- **Nav2 MPPI · Local Costmap 2·3차 타이트 튜닝 (`src/pi5/jta_bringup/config/nav2_params.yaml`)**:
+  - `local_costmap`: 좁은 통로에서의 주저·정지 현상을 해소하기 위해 `robot_radius: 0.165 ➔ 0.155 ➔ 0.145`, `inflation_radius: 0.30 ➔ 0.27 ➔ 0.23`, `cost_scaling_factor: 5.5 ➔ 6.5 ➔ 8.0` 조정.
+  - `MPPIController`: `temperature: 0.3 ➔ 0.45`(궤적 블렌딩·코너 회전감 개선), `CostCritic: 5.5 ➔ 4.8 ➔ 3.8`, `PreferForwardCritic: 3.5 ➔ 4.2`, `PathAlignCritic: 7.0 ➔ 6.0`, `PathAngleCritic: 2.0 ➔ 2.5` 실기 검증 완료.
+- **`WP` + 반응형 `FREE_ROAM` 듀얼 주행 모드 (`src/pi5/jta_bringup/jta_bringup/patrol_node.py`)**:
+  - `drive_mode` 파라미터·`/patrol/set_drive_mode`·`/patrol/drive_mode`(`TRANSIENT_LOCAL`) 추가, Nav2 `/cmd_vel` 충돌 없이 20Hz `_free_roam_tick` 제어.
+  - 정면 `±35°` 확장 + 2nd-min(얇은 의자 다리 감지) + `0.38~0.75m` 사전 감속 연속 커브 회피 + 측면 `0.38m` 벽 밀어내기 + `/scan` & Jetson `/vision/scan`(`15.04Hz`, `BEST_EFFORT`) 융합 적용.
+  - AMCL, 3초 사람 추종(`dobingda` + 30s 서보잉 후 `FREE_ROAM` 복귀), `/gesture/cmd`, `10.5V` 저전압 `dock` 복귀 안전 기능 전부 유지.
+- **WebUI 모드 토글 & 자동주행 Teleop 인터락 (`web_monitor_server.py`, `map.html`)**:
+  - `/api/patrol` `drive_mode` 전환 및 `/api/map_state` `teleop_locked` 필드 추가, `is_auto_driving_active()` 기반 `/api/cmd_vel`·`/api/cmd_vel/turn` `409 Conflict` 차단.
+  - `/map` UI `[🎯 WP 순찰]` / `[🧭 자유 주행]` 원클릭 토글, `FREE_ROAM` 배지 및 잠금 시 Teleop 패드·WASD 비활성 연동.
+- **AMCL 전역 위치 찾기 개선 (`auto_localizer.py`, `nav2_params.yaml`)**:
+  - 회전 속도 `0.50 ➔ 0.40 rad/s`, 1차 회전(8초) 미수렴 시 `/scan >= 0.55m` 확인 후 2초 전진(`0.10 m/s`) 시차 확보, 수렴 판정 `cov_xy <= 0.06` & `cov_yaw <= 0.08`(최소 `5.0s` 보장, 최대 `25.0s`), `nomotion_update` 5회 + 주기 보조 호출.
+  - `amcl`: `sigma_hit: 0.08 ➔ 0.18`, `max_particles: 5000 ➔ 3000`, `max_beams: 180 ➔ 90` 경량화.
+
+---
+
+## [v1.4.15] - 2026-12-07
+
+### 🎯 핵심 릴리즈 요약
+**Isaac Lab `3.0.0` RL 장애물 회피(`Jta-WaffleNav-Direct`) 및 ROS 2 ONNX 추론 노드 실기 검증을 수행한 뒤, 실기 물리 제약(+3cm 바닥 바퀴 사각지대·5Hz LiDAR 플리커·Sim-to-Real 갭)을 근거로 프로덕션 주행 스택을 Nav2 `MPPIController`로 선회하고 Costmap·MPPI 파라미터를 정밀 튜닝**했습니다. 또한 **Pi 5 WebUI `/map` 수동 클릭 이동(`📍 수동 이동모드`)**을 구현·배포했습니다.
+
+### 🚀 세부 변경 내역
+- **Nav2 MPPI · Costmap 의자 다리·바닥 바퀴(+3cm) 대응 튜닝 (`src/pi5/jta_bringup/config/nav2_params.yaml`)**:
+  - `local_costmap`: `robot_radius: 0.145 ➔ 0.165`, `inflation_radius: 0.25 ➔ 0.30`, `cost_scaling_factor: 7.0 ➔ 5.5`로 조정해 라이다 사각지대의 +3cm 바닥 바퀴 여유 우회 확보.
+  - `global_costmap`: `robot_radius: 0.145 ➔ 0.160`, `inflation_radius: 0.19 ➔ 0.24`, `cost_scaling_factor: 15.0 ➔ 8.0`.
+  - `MPPIController`: `CostCritic: 4.0 ➔ 5.5`(`near_goal_distance: 1.0 ➔ 0.8`), `PathAlignCritic: 9.0 ➔ 7.0`, `PathFollowCritic: 5.0 ➔ 6.0`, `PreferForwardCritic: 5.0 ➔ 3.5`, `wz_std: 0.4 ➔ 0.5`로 좁은 구간 회피·회전/후진 샘플링 유연화 후 Pi 5(`<PI5_IP>`) 실기 반영 완료.
+- **Pi 5 WebUI 수동 클릭 이동 실기 배포 (`web_monitor_server.py`, `map.html`)**:
+  - `POST /api/nav_xy`, `/goal_pose` 발행(`send_xy_goal`) 및 `/map` 상단 `📍 수동 이동모드` 토글·클릭-드래그 구분 UI 추가 후 `<PI5_IP>:~/jta_web/` 배포 및 `jta-web-monitor` `active` 확인.
+- **Isaac Lab RL & ROS 2 ONNX 추론 실험 (보존 / 아키텍처 선회 근거 확보)**:
+  - V2~V4-fix 512-env 학습(`Mean reward +19.28~+23.35`, `std 0.23~0.24`) 및 단일 번들 ONNX(`waffle_nav_policy.onnx`, `152,981 bytes`)·`waffle_onnx_nav_node.py` 실기 검증 후, 실환경 제약 분석 결과를 반영해 최종 주행은 Nav2 MPPI로 확정.
 
 ---
 

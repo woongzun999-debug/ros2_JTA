@@ -183,6 +183,7 @@ class GlobalState:
         "status": "ATTENTION",
         "timestamp": 0.0,
         "patrol_status": "IDLE",
+        "drive_mode": "WP",
         "wp_goal_status": {"state": "IDLE", "target": "", "ts": 0.0, "seq": 0},
         "vlm_response": {"text": "", "ts": 0.0, "seq": 0},
         "tier1_speaker": {
@@ -347,11 +348,17 @@ class WebHandler(BaseHTTPRequestHandler):
 
             with GlobalState.telemetry_lock:
                 payload["patrol_status"] = GlobalState.telemetry.get("patrol_status", "IDLE")
+                payload["drive_mode"] = GlobalState.telemetry.get("drive_mode", "WP")
                 payload["wp_goal_status"] = dict(GlobalState.telemetry.get("wp_goal_status", {"state": "IDLE", "target": "", "ts": 0.0, "seq": 0}))
             payload["nav_mode"] = (
                 GlobalState.ros_node_ref.get_nav_mode()
                 if GlobalState.ros_node_ref is not None
                 else "IDLE"
+            )
+            payload["teleop_locked"] = (
+                GlobalState.ros_node_ref.is_auto_driving_active()
+                if GlobalState.ros_node_ref is not None
+                else False
             )
 
             self.send_response(200)
@@ -528,12 +535,16 @@ class WebHandler(BaseHTTPRequestHandler):
 
         elif self.path == '/api/patrol':
             content_length = int(self.headers.get('Content-Length', 0))
-            enable = False
+            enable = None
+            drive_mode = None
             ordered_indices = None
             if content_length > 0:
                 try:
                     payload = json.loads(self.rfile.read(content_length).decode('utf-8'))
-                    enable = bool(payload.get('enable', False))
+                    if 'enable' in payload:
+                        enable = bool(payload.get('enable', False))
+                    if 'drive_mode' in payload and payload.get('drive_mode') is not None:
+                        drive_mode = str(payload.get('drive_mode')).strip().upper()
                     if isinstance(payload.get('ordered_indices'), list):
                         ordered_indices = [int(x) for x in payload.get('ordered_indices')]
                     elif isinstance(payload.get('selected_indices'), list):
@@ -543,35 +554,62 @@ class WebHandler(BaseHTTPRequestHandler):
 
             success = False
             msg = "ROS node not available"
+            status_code = 500
             if GlobalState.ros_node_ref is not None:
-                if enable:
-                    if ordered_indices is not None:
-                        ok_sel, msg_sel = GlobalState.ros_node_ref.apply_custom_patrol_order(ordered_indices)
-                    else:
-                        ok_sel, msg_sel = GlobalState.ros_node_ref.clear_custom_patrol_order()
-                    if not ok_sel:
+                if drive_mode is not None:
+                    ok_mode, msg_mode = GlobalState.ros_node_ref.set_drive_mode(drive_mode)
+                    if not ok_mode:
                         self.send_response(400)
                         self.send_header('Content-Type', 'application/json; charset=utf-8')
                         self.send_header('Access-Control-Allow-Origin', '*')
                         self.end_headers()
                         self.wfile.write(json.dumps({
                             "success": False,
-                            "message": msg_sel,
+                            "message": msg_mode,
                             "patrol_status": GlobalState.telemetry.get('patrol_status', 'IDLE'),
+                            "drive_mode": GlobalState.telemetry.get('drive_mode', 'WP'),
                         }, ensure_ascii=False).encode('utf-8'))
                         return
-                success, msg = GlobalState.ros_node_ref.set_patrol_enabled(enable)
+                    if enable is None:
+                        success, msg = True, msg_mode
+                        status_code = 200
 
-            self.send_response(200 if success else 500)
+                if enable is not None:
+                    if enable and GlobalState.telemetry.get('drive_mode', 'WP') == 'WP':
+                        if ordered_indices is not None:
+                            ok_sel, msg_sel = GlobalState.ros_node_ref.apply_custom_patrol_order(ordered_indices)
+                        else:
+                            ok_sel, msg_sel = GlobalState.ros_node_ref.clear_custom_patrol_order()
+                        if not ok_sel:
+                            self.send_response(400)
+                            self.send_header('Content-Type', 'application/json; charset=utf-8')
+                            self.send_header('Access-Control-Allow-Origin', '*')
+                            self.end_headers()
+                            self.wfile.write(json.dumps({
+                                "success": False,
+                                "message": msg_sel,
+                                "patrol_status": GlobalState.telemetry.get('patrol_status', 'IDLE'),
+                                "drive_mode": GlobalState.telemetry.get('drive_mode', 'WP'),
+                            }, ensure_ascii=False).encode('utf-8'))
+                            return
+                    success, msg = GlobalState.ros_node_ref.set_patrol_enabled(enable)
+                    status_code = 200 if success else 500
+            else:
+                status_code = 500
+
+            self.send_response(status_code)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             with GlobalState.telemetry_lock:
                 patrol_status = GlobalState.telemetry.get('patrol_status', 'IDLE')
+                cur_drive_mode = GlobalState.telemetry.get('drive_mode', 'WP')
             self.wfile.write(json.dumps({
                 "success": success,
                 "message": msg,
                 "patrol_status": patrol_status,
+                "drive_mode": cur_drive_mode,
+                "teleop_locked": GlobalState.ros_node_ref.is_auto_driving_active() if GlobalState.ros_node_ref is not None else False,
             }, ensure_ascii=False).encode('utf-8'))
             return
 
@@ -589,6 +627,38 @@ class WebHandler(BaseHTTPRequestHandler):
             msg = "ROS node not available"
             if GlobalState.ros_node_ref is not None:
                 success, msg = GlobalState.ros_node_ref.send_waypoint_goal(wp_index)
+
+            self.send_response(200 if success else 400)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            with GlobalState.telemetry_lock:
+                patrol_status = GlobalState.telemetry.get('patrol_status', 'IDLE')
+            self.wfile.write(json.dumps({
+                "success": success,
+                "message": msg,
+                "patrol_status": patrol_status,
+            }, ensure_ascii=False).encode('utf-8'))
+            return
+
+        elif self.path == '/api/nav_xy':
+            content_length = int(self.headers.get('Content-Length', 0))
+            x, y, yaw = 0.0, 0.0, 0.0
+            valid_xy = False
+            if content_length > 0:
+                try:
+                    payload = json.loads(self.rfile.read(content_length).decode('utf-8'))
+                    x = float(payload['x'])
+                    y = float(payload['y'])
+                    yaw = float(payload.get('yaw', 0.0))
+                    valid_xy = math.isfinite(x) and math.isfinite(y) and math.isfinite(yaw)
+                except Exception:
+                    valid_xy = False
+
+            success = False
+            msg = "유효한 목표 좌표가 아닙니다." if not valid_xy else "ROS node not available"
+            if valid_xy and GlobalState.ros_node_ref is not None:
+                success, msg = GlobalState.ros_node_ref.send_xy_goal(x, y, yaw)
 
             self.send_response(200 if success else 400)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -689,13 +759,19 @@ class WebHandler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
             ok = False
+            locked = False
+            msg = ""
             if GlobalState.ros_node_ref is not None:
-                ok = GlobalState.ros_node_ref.publish_cmd_vel(linear, angular)
-            self.send_response(200 if ok else 500)
+                if GlobalState.ros_node_ref.is_auto_driving_active():
+                    locked = True
+                    msg = "자동 주행 중에는 수동 조작이 잠깁니다 (순찰 중지 후 사용)"
+                else:
+                    ok = GlobalState.ros_node_ref.publish_cmd_vel(linear, angular)
+            self.send_response(409 if locked else (200 if ok else 500))
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
-            self.wfile.write(json.dumps({"success": ok}).encode('utf-8'))
+            self.wfile.write(json.dumps({"success": ok, "locked": locked, "message": msg}, ensure_ascii=False).encode('utf-8'))
             return
 
         elif self.path == '/api/cmd_vel/turn':
@@ -708,13 +784,18 @@ class WebHandler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
             ok, msg = (False, "ROS node not available")
+            locked = False
             if GlobalState.ros_node_ref is not None:
-                ok, msg = GlobalState.ros_node_ref.start_turn_angle(deg)
-            self.send_response(200 if ok else 500)
+                if GlobalState.ros_node_ref.is_auto_driving_active():
+                    locked = True
+                    msg = "자동 주행 중에는 수동 조작이 잠깁니다 (순찰 중지 후 사용)"
+                else:
+                    ok, msg = GlobalState.ros_node_ref.start_turn_angle(deg)
+            self.send_response(409 if locked else (200 if ok else 500))
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
-            self.wfile.write(json.dumps({"success": ok, "message": msg}, ensure_ascii=False).encode('utf-8'))
+            self.wfile.write(json.dumps({"success": ok, "locked": locked, "message": msg}, ensure_ascii=False).encode('utf-8'))
             return
 
         elif self.path == '/api/patrol/waypoints':
@@ -1136,6 +1217,7 @@ class WebMonitorNode(Node):
         self.cli_motor_power = self.create_client(SetBool, '/motor_power')
         # Nav2 단일 목적지 액션 클라이언트 (/navigate_to_pose) 및 전체 취소 서비스
         self.nav_action_client = ActionClient(self, NavigateToPose, '/navigate_to_pose')
+        self.goal_pose_pub = self.create_publisher(PoseStamped, '/goal_pose', 10)
         self.cli_nav_cancel = self.create_client(CancelGoal, '/navigate_to_pose/_action/cancel_goal')
         # 순찰 루프 제어 서비스 및 상태 구독 (/patrol/set_enabled, /patrol/status)
         self.cli_patrol = self.create_client(SetBool, '/patrol/set_enabled')
@@ -1148,6 +1230,13 @@ class WebMonitorNode(Node):
             self.patrol_status_callback,
             10
         )
+        self.sub_drive_mode = self.create_subscription(
+            String,
+            '/patrol/drive_mode',
+            self.drive_mode_callback,
+            10
+        )
+        self.pub_drive_mode_cmd = self.create_publisher(String, '/patrol/set_drive_mode', 10)
         GlobalState.ros_node_ref = self
 
         # VLM 수동 브리핑 트리거 발행자 (/vlm/trigger) 및 응답 구독 (/vlm/response)
@@ -1712,11 +1801,47 @@ class WebMonitorNode(Node):
                     pt["follow_until"] = 0.0
             self.evaluate_and_publish_yolo_zone()
 
+    def drive_mode_callback(self, msg):
+        mode = str(msg.data or 'WP').strip().upper()
+        if mode in ('WP', 'FREE_ROAM'):
+            with GlobalState.telemetry_lock:
+                GlobalState.telemetry['drive_mode'] = mode
+
+    def set_drive_mode(self, mode: str) -> tuple[bool, str]:
+        mode_norm = str(mode or '').strip().upper()
+        if mode_norm not in ('WP', 'FREE_ROAM'):
+            return False, f"지원하지 않는 주행 모드: {mode}"
+        msg = String()
+        msg.data = mode_norm
+        self.pub_drive_mode_cmd.publish(msg)
+        with GlobalState.telemetry_lock:
+            GlobalState.telemetry['drive_mode'] = mode_norm
+        label = 'WP 순찰 모드' if mode_norm == 'WP' else '자유 주행(FREE_ROAM) 모드'
+        return True, f"{label}로 전환되었습니다."
+
+    def is_auto_driving_active(self) -> bool:
+        """SLAM이 아닌 상태에서 순찰/자유주행/단일WP 이동/추종 등 자동주행이 활성 중인지 판정."""
+        if self.get_nav_mode() == 'SLAM':
+            return False
+        with GlobalState.telemetry_lock:
+            patrol_status = str(GlobalState.telemetry.get('patrol_status', 'IDLE'))
+            wp_state = str(GlobalState.telemetry.get('wp_goal_status', {}).get('state', 'IDLE'))
+        inactive = ('IDLE', 'STOPPED', 'DOCKED', 'ESTOP:GESTURE', 'LOW_BATTERY:NO_DOCK', 'LOW_BATTERY:NO_NAV2')
+        if patrol_status not in inactive and not patrol_status.startswith('SKIPPED:'):
+            return True
+        return wp_state == 'MOVING'
+
     def set_patrol_enabled(self, enable: bool):
         """WebUI로부터 요청받은 순찰 루프 ON/OFF를 Pi 5 /patrol/set_enabled 서비스로 전달"""
         if not self.cli_patrol.service_is_ready():
             if not self.cli_patrol.wait_for_service(timeout_sec=1.5):
                 return False, "/patrol/set_enabled 서비스를 찾을 수 없습니다 (Nav2/patrol_node 미구동)"
+
+        with GlobalState.telemetry_lock:
+            cur_mode = str(GlobalState.telemetry.get('drive_mode', 'WP'))
+        mode_msg = String()
+        mode_msg.data = cur_mode
+        self.pub_drive_mode_cmd.publish(mode_msg)
 
         req = SetBool.Request()
         req.data = enable
@@ -1730,7 +1855,10 @@ class WebMonitorNode(Node):
             res = future.result()
             if res.success:
                 with GlobalState.telemetry_lock:
-                    GlobalState.telemetry['patrol_status'] = 'STARTING' if enable else 'STOPPED'
+                    if enable:
+                        GlobalState.telemetry['patrol_status'] = 'FREE_ROAM:FORWARD' if cur_mode == 'FREE_ROAM' else 'STARTING'
+                    else:
+                        GlobalState.telemetry['patrol_status'] = 'STOPPED'
                     if enable:
                         prev_seq = int(GlobalState.telemetry.get('wp_goal_status', {}).get('seq', 0))
                         GlobalState.telemetry['wp_goal_status'] = {
@@ -1820,6 +1948,38 @@ class WebMonitorNode(Node):
         wp = wps[wp_index]
         name = wp.get('name', f'WP{wp_index + 1}')
         return self._send_nav_pose(float(wp['x']), float(wp['y']), float(wp.get('yaw', 0.0)), name)
+
+    def send_xy_goal(self, x: float, y: float, yaw: float = 0.0) -> tuple[bool, str]:
+        """WebUI 지도 클릭 좌표(map 프레임)를 /goal_pose(RL/직접이동) 및 Nav2(가용 시)로 전송."""
+        goal_msg = PoseStamped()
+        goal_msg.header.frame_id = 'map'
+        goal_msg.header.stamp = self.get_clock().now().to_msg()
+        goal_msg.pose.position.x = float(x)
+        goal_msg.pose.position.y = float(y)
+        goal_msg.pose.position.z = 0.0
+        goal_msg.pose.orientation.z = math.sin(yaw * 0.5)
+        goal_msg.pose.orientation.w = math.cos(yaw * 0.5)
+        self.goal_pose_pub.publish(goal_msg)
+
+        target_name = f"수동({float(x):.2f},{float(y):.2f})"
+        with GlobalState.telemetry_lock:
+            prev_seq = int(GlobalState.telemetry.get("wp_goal_status", {}).get("seq", 0))
+            GlobalState.telemetry["wp_goal_status"] = {
+                "state": "MOVING",
+                "target": target_name,
+                "ts": time.time(),
+                "seq": prev_seq + 1,
+            }
+
+        if self.nav_action_client.server_is_ready():
+            try:
+                nav_goal = NavigateToPose.Goal()
+                nav_goal.pose = goal_msg
+                self.nav_action_client.send_goal_async(nav_goal)
+            except Exception:
+                pass
+
+        return True, f"[{target_name}] 이동 명령 전송 (/goal_pose)"
 
     def send_dock_goal(self) -> tuple[bool, str]:
         """저장된 충전소(DOCK) 좌표로 단일 NavigateToPose Goal 전송."""
@@ -1919,6 +2079,8 @@ class WebMonitorNode(Node):
 
     def publish_cmd_vel(self, linear: float, angular: float) -> bool:
         """2P Teleop 패드로부터 수신한 속도 명령을 안전 범위로 제한해 /cmd_vel 발행"""
+        if self.is_auto_driving_active():
+            return False
         with self._turn_lock:
             self._turn_seq += 1
         self.turn_cancel_event.set()
@@ -1930,6 +2092,8 @@ class WebMonitorNode(Node):
 
     def start_turn_angle(self, deg: float) -> tuple[bool, str]:
         """/odom 피드백 기반으로 지정 각도(90/-90/180도) 제자리 회전 (turn_seq로 연타 레이스 차단)"""
+        if self.is_auto_driving_active():
+            return False, "자동 주행 중에는 수동 회전이 잠깁니다."
         with self._turn_lock:
             self._turn_seq += 1
             my_seq = self._turn_seq

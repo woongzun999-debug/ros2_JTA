@@ -1,7 +1,7 @@
 # 📚 ros2_JTA 중앙 기술 문서 포털 (Documentation Hub)
 
 > **환영합니다!** 이 문서는 `ros2_JTA` 3-Tier 분산 자율주행 로봇 시스템의 모든 아키텍처 명세서, 기기별 하드웨어/소프트웨어 분석서, 일일 개발 일지 및 취업/면접 포트폴리오를 한눈에 탐색할 수 있는 **중앙 내비게이션 포털**입니다.  
-> **엔지니어**: `ROS2_JW` | **점검일**: 2026-11-30
+> **엔지니어**: `ROS2_JW` | **점검일**: 2026-12-08
 
 ### 📋 문서 버전 관리 (Document Version Control)
 | 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
@@ -19,7 +19,9 @@
 | `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • Pi 5·Jetson 실기 스크립트/설정/마스크 1:1 백업 & `launch_yolo11n.sh` 배포 동기화, `speaker_node.py` 랜덤 부팅곡(`~/music/song`)+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 |
 | `v1.4.11` | 26-11-24 | ROS2_JW | Approved | • Nav2 `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlign: 9.0`, `floor_obstacle_node` `beam_hold_sec=0.0`·`lateral_padding_m=0.03` 및 `process_specification.md` 신설 |
 | `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` 우측 라이다/`goal_seq`/저전압·WebUI `/api/estop`·`run_robot_autostart.sh`), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·바닥감도 완화(`confirm=4f`, `raytrace 0.0`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 및 하네스 `78 PASS` 전 문서 동기화 |
-| **`v1.4.13`** | 26-11-26 | **ROS2_JW** | **Approved** | • `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta-telegram-bot.service`, `/api/snapshot`) 실기 배포·검증 완료 |
+| `v1.4.13` | 26-11-26 | ROS2_JW | Approved | • `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta-telegram-bot.service`, `/api/snapshot`) 실기 배포·검증 완료 |
+| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 실환경 제약으로 Nav2 MPPI 선회 확정, 의자 다리·바닥 바퀴(+3cm) 대응 `nav2_params.yaml` MPPI/Costmap 튜닝 및 WebUI `/map` 수동 클릭 이동(`📍 수동 이동모드`, `/api/nav_xy`) 실기 배포 |
+| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `temperature: 0.45`, `CostCritic: 3.8`), `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼모드(`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 실기 검증 |
 
 ---
 
@@ -93,6 +95,8 @@ flowchart LR
 
 매일 수행한 실제 작업 내역, 트러블슈팅 과정 및 검증 결과가 일자별로 투명하게 기록된 일지 모음입니다:
 
+* **[2026-12-08 일지](3_daily_review/2026-12-08_MPPI튜닝_자유주행듀얼모드_AMCL위치찾기개선.md)**: Nav2 MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `temperature: 0.45`), `patrol_node` `WP`+반응형 `FREE_ROAM` 듀얼 모드(`/scan`+`/vision/scan` 융합), WebUI 모드 토글·Teleop 잠금 인터락(`409`) 및 `auto_localizer` 시차(parallax)·AMCL 수렴 개선 실기 완료 (`v1.4.16`).
+* **[2026-12-07 일지](3_daily_review/2026-12-07_IsaacLab_RL장애물회피_ONNX추론_WebUI수동이동.md)**: Isaac Lab `3.0.0` RL(`Jta-WaffleNav-Direct`) V2~V4-fix·ONNX 실기 검증 후 Nav2 MPPI 선회 확정, 의자 다리·+3cm 바닥 바퀴 대응 `nav2_params.yaml` 튜닝 및 Pi 5 WebUI 수동 클릭 이동(`/api/nav_xy`) 실기 배포 (`v1.4.15`).
 * **[2026-11-30 일지](3_daily_review/2026-11-30_텔레그램클립_주행취소API_공개동기화보안강화.md)**: 텔레그램 `/clip` 현장 영상 녹화, `POST /api/nav_cancel` · 대시보드 UI 정리 현장 검증 및 `sync_github_public.py` 보안 마스킹 강화 후 `github-public` `v1.4.13` 푸시 완료.
 * **[2026-11-26 일지](3_daily_review/2026-11-26_바닥감지실시간슬라이더_텔레그램봇브릿지.md)**: `/map` 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬 실기 배포·검증 (`v1.4.13`).
 * **[2026-11-24 일지](3_daily_review/2026-11-24_실기스크립트백업_랜덤부팅세레머니_음원개선.md)**: Pi 5·Jetson 실기 백업 & 랜덤 부팅 세레머니(`v1.4.10`), Dual Costmap `vision_obstacle_layer`(`v1.4.11`), 3-Tier 안전 핫픽스·VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리·바닥감도 완화(`confirm=4f`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생(`v1.4.12`).

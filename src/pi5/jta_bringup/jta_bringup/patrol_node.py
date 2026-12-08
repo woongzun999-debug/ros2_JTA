@@ -44,6 +44,7 @@ class PatrolNode(Node):
         )
         self.declare_parameter('waypoints_file', default_wp)
         self.declare_parameter('auto_start', False)
+        self.declare_parameter('drive_mode', 'WP')
         self.declare_parameter('dwell_sec', 2.0)
         self.declare_parameter('retry_limit', 1)
         self.declare_parameter('follow_person_enabled', True)
@@ -73,6 +74,8 @@ class PatrolNode(Node):
         self.custom_order_active = False
         self.single_goal_active = False
         self.single_goal_wp: dict | None = None
+        init_mode = str(self.get_parameter('drive_mode').value).strip().upper()
+        self.drive_mode = init_mode if init_mode in ('WP', 'FREE_ROAM') else 'WP'
         self.enabled = False
         self.state = 'IDLE'
         self.wp_idx = 0
@@ -101,6 +104,31 @@ class PatrolNode(Node):
         self.last_person_bh = 0.0
         self.min_front_dist = 9.9
 
+        # FREE_ROAM(자유 주행) 상태: 반응형 연속 커브 회피 + /scan·/vision/scan ±35° 융합
+        self.fr_emergency_stop_dist = 0.17
+        self.fr_stop_distance = 0.24
+        self.fr_safe_distance = 0.38
+        self.fr_avoid_distance = 0.75
+        self.fr_clear_distance = 0.60
+        self.fr_target_linear_speed = 0.15
+        self.fr_target_angular_speed = 0.55
+        self.fr_min_turn_time = 0.5
+        self.fr_max_linear_accel = 0.025
+        self.fr_max_angular_accel = 0.10
+        self.fr_state = 'FORWARD'
+        self.fr_turn_direction = 1.0
+        self.fr_turn_start_time = 0.0
+        self.fr_linear_x = 0.0
+        self.fr_angular_z = 0.0
+        self.fr_last_status_ts = 0.0
+        self.scan_sectors = (3.5, 3.5, 3.5)
+        self.scan_received = False
+        self.vision_sectors = (3.5, 3.5, 3.5)
+        self.vision_scan_ts = 0.0
+        self.fr_front_dist = 3.5
+        self.fr_left_dist = 3.5
+        self.fr_right_dist = 3.5
+
         amcl_qos = QoSProfile(
             depth=1,
             reliability=ReliabilityPolicy.RELIABLE,
@@ -114,25 +142,35 @@ class PatrolNode(Node):
             PoseWithCovarianceStamped, '/amcl_pose', self._amcl_pose_cb, amcl_qos
         )
         self.create_subscription(LaserScan, '/scan', self._scan_cb, scan_qos)
+        self.create_subscription(LaserScan, '/vision/scan', self._vision_scan_cb, scan_qos)
         self.create_subscription(BatteryState, '/battery_state', self._battery_cb, scan_qos)
         self.create_subscription(Bool, '/yolo/zone_enable', self._zone_enable_cb, 10)
         self.create_subscription(String, '/yolo/detections', self._detections_cb, 10)
         self.create_subscription(String, '/gesture/cmd', self._gesture_cmd_cb, 10)
+        self.create_subscription(String, '/patrol/set_drive_mode', self._drive_mode_cmd_cb, 10)
 
         self.nav_client = ActionClient(self, NavigateToPose, '/navigate_to_pose')
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.status_pub = self.create_publisher(String, '/patrol/status', 10)
+        mode_qos = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
+        self.drive_mode_pub = self.create_publisher(String, '/patrol/drive_mode', mode_qos)
         self.tts_pub = self.create_publisher(String, '/tts/say', 10)
         self.sound_pub = self.create_publisher(String, '/play/sound', 10)
         self.create_service(SetBool, '/patrol/set_enabled', self._set_enabled_cb)
 
         self.timer = self.create_timer(0.5, self._tick)
         self.follow_timer = self.create_timer(0.1, self._follow_tick)
+        self.free_roam_timer = self.create_timer(0.05, self._free_roam_tick)
         self._load_waypoints()
+        self._publish_drive_mode()
 
-        if bool(self.get_parameter('auto_start').value) and self.waypoints:
+        if bool(self.get_parameter('auto_start').value) and (self.drive_mode == 'FREE_ROAM' or self.waypoints):
             self.enabled = True
-            self.get_logger().info('Patrol auto_start=True -> starting patrol.')
+            self.get_logger().info(f'Patrol auto_start=True ({self.drive_mode}) -> starting.')
         else:
             self.get_logger().info(
                 'Patrol node ready (IDLE). Call /patrol/set_enabled {data: true} to start.'
@@ -219,19 +257,108 @@ class PatrolNode(Node):
         p = msg.pose.pose.position
         self.current_pose = (float(p.x), float(p.y))
 
-    def _scan_cb(self, msg: LaserScan):
-        min_d = 9.9
+    @staticmethod
+    def _sector_avg(values: list[float]) -> float:
+        """단발 스파이크(1개)만 거르고 얇은 장애물(다리 등)을 놓치지 않도록 2번째 최솟값 반환."""
+        if not values:
+            return 3.5
+        values.sort()
+        return float(values[1]) if len(values) >= 2 else float(values[0])
+
+    def _extract_sector_dists(self, msg: LaserScan) -> tuple[float, float, float, float]:
+        """LaserScan(0~2π 또는 -π~π)에서 정면(±35°)/좌/우 섹터 거리와 정면(±25°) 최소 거리를 계산."""
+        front_vals: list[float] = []
+        left_vals: list[float] = []
+        right_vals: list[float] = []
+        min_front = 9.9
         angle = msg.angle_min
         inc = msg.angle_increment
         for r in msg.ranges:
-            # LDS-01(0~2π) 및 (-π~π) 양쪽 포맷 모두 정면 ±25°(±0.436 rad) 대칭 감지
             norm_angle = math.atan2(math.sin(angle), math.cos(angle))
-            if -0.436 <= norm_angle <= 0.436:
-                if math.isfinite(r) and msg.range_min < r < msg.range_max:
-                    if r < min_d:
-                        min_d = r
+            if math.isfinite(r) and msg.range_min < r < msg.range_max:
+                if -0.436 <= norm_angle <= 0.436 and r < min_front:
+                    min_front = r
+                if -0.611 <= norm_angle <= 0.611:
+                    if 0.12 <= r <= 3.5:
+                        front_vals.append(float(r))
+                elif 0.611 < norm_angle <= 1.571:
+                    if 0.12 <= r <= 3.5:
+                        left_vals.append(float(r))
+                elif -1.571 <= norm_angle < -0.611:
+                    if 0.12 <= r <= 3.5:
+                        right_vals.append(float(r))
             angle += inc
-        self.min_front_dist = min_d
+        return (
+            self._sector_avg(front_vals),
+            self._sector_avg(left_vals),
+            self._sector_avg(right_vals),
+            min_front,
+        )
+
+    def _refresh_fused_sectors(self):
+        now = time.monotonic()
+        f, l, r = self.scan_sectors
+        if (now - self.vision_scan_ts) <= 1.0:
+            vf, vl, vr = self.vision_sectors
+            f = min(f, vf)
+            l = min(l, vl)
+            r = min(r, vr)
+        self.fr_front_dist = f
+        self.fr_left_dist = l
+        self.fr_right_dist = r
+        self.min_front_dist = min(self.min_front_dist if self.scan_received else 9.9, f if (now - self.vision_scan_ts) <= 1.0 else 9.9)
+
+    def _scan_cb(self, msg: LaserScan):
+        f, l, r, min_front = self._extract_sector_dists(msg)
+        self.scan_sectors = (f, l, r)
+        self.scan_received = True
+        self.min_front_dist = min_front
+        self._refresh_fused_sectors()
+
+    def _vision_scan_cb(self, msg: LaserScan):
+        f, l, r, _ = self._extract_sector_dists(msg)
+        self.vision_sectors = (f, l, r)
+        self.vision_scan_ts = time.monotonic()
+        self._refresh_fused_sectors()
+
+    def _publish_drive_mode(self):
+        msg = String()
+        msg.data = self.drive_mode
+        self.drive_mode_pub.publish(msg)
+
+    def _reset_free_roam_motion(self):
+        self.fr_state = 'FORWARD'
+        self.fr_linear_x = 0.0
+        self.fr_angular_z = 0.0
+        self.fr_turn_start_time = 0.0
+
+    def _drive_mode_cmd_cb(self, msg: String):
+        mode = str(msg.data or '').strip().upper()
+        if mode not in ('WP', 'FREE_ROAM') or mode == self.drive_mode:
+            self._publish_drive_mode()
+            return
+        self.drive_mode = mode
+        self._publish_drive_mode()
+        self._reset_free_roam_motion()
+        self._cancel_active_goal(internal=True)
+        self.stop_robot()
+        if self.enabled:
+            if mode == 'FREE_ROAM':
+                self._publish_status('FREE_ROAM:FORWARD')
+                self.get_logger().info('Drive mode switched to FREE_ROAM while active.')
+            else:
+                if self._load_waypoints():
+                    self.wp_idx = 0 if self.custom_order_active else self._find_nearest_wp_idx()
+                    self.retry_count = 0
+                    self.dwell_until = 0.0
+                    self._publish_status('STARTING')
+                    self.get_logger().info('Drive mode switched to WP while active.')
+                else:
+                    self.enabled = False
+                    self._publish_status('STOPPED')
+                    self.get_logger().warn('Switched to WP mode but no waypoints exist -> stopped.')
+        else:
+            self.get_logger().info(f'Drive mode set to {mode} (idle).')
 
     def _zone_enable_cb(self, msg: Bool):
         self.zone_enable = bool(msg.data)
@@ -474,17 +601,27 @@ class PatrolNode(Node):
 
     def _set_enabled_cb(self, request: SetBool.Request, response: SetBool.Response):
         if request.data:
-            if not self._load_waypoints():
-                response.success = False
-                response.message = 'Failed to load valid waypoints.'
-                return response
-            self.wp_idx = 0 if self.custom_order_active else self._find_nearest_wp_idx()
             self.retry_count = 0
             self.dwell_until = 0.0
             self.single_goal_active = False
             self.single_goal_wp = None
             self._cancel_active_goal(internal=True)
+            self._reset_free_roam_motion()
+            if self.drive_mode == 'FREE_ROAM':
+                self.enabled = True
+                self._publish_drive_mode()
+                self._publish_status('FREE_ROAM:FORWARD')
+                response.success = True
+                response.message = 'Free-roam driving started.'
+                self.get_logger().info(response.message)
+                return response
+            if not self._load_waypoints():
+                response.success = False
+                response.message = 'Failed to load valid waypoints.'
+                return response
+            self.wp_idx = 0 if self.custom_order_active else self._find_nearest_wp_idx()
             self.enabled = True
+            self._publish_drive_mode()
             self._publish_status('STARTING')
             start_wp = self.waypoints[self.wp_idx]['name']
             route_desc = ' -> '.join(w['name'] for w in self.waypoints)
@@ -500,6 +637,7 @@ class PatrolNode(Node):
             self.following_person = False
             self.person_detect_since = None
             self.follow_cooldown_until = max(self.follow_cooldown_until, time.monotonic() + 5.0)
+            self._reset_free_roam_motion()
             self._cancel_active_goal()
             self.stop_robot()
             if was_following:
@@ -726,8 +864,13 @@ class PatrolNode(Node):
             self._publish_tts('추적을 종료합니다.')
             if self.enabled:
                 self.dwell_until = now + 0.5
-                self._publish_status('RESUMING:PATROL')
-                self.get_logger().info('Person follow ended -> resuming patrol.')
+                self._reset_free_roam_motion()
+                if self.drive_mode == 'FREE_ROAM':
+                    self._publish_status('FREE_ROAM:FORWARD')
+                    self.get_logger().info('Person follow ended -> resuming FREE_ROAM.')
+                else:
+                    self._publish_status('RESUMING:PATROL')
+                    self.get_logger().info('Person follow ended -> resuming patrol.')
             else:
                 self._publish_status('IDLE')
                 self.get_logger().info('Person follow ended -> returning to IDLE.')
@@ -744,8 +887,103 @@ class PatrolNode(Node):
 
         self.cmd_pub.publish(twist)
 
+    def _free_roam_tick(self):
+        """평탄 실내 FREE_ROAM(20Hz): /scan + /vision/scan 융합 기반 반응형 연속 회피."""
+        if (
+            not self.enabled
+            or self.drive_mode != 'FREE_ROAM'
+            or self.following_person
+            or self.low_volt_returning
+            or self.single_goal_active
+            or not self.scan_received
+        ):
+            return
+
+        self._refresh_fused_sectors()
+        now = time.monotonic()
+        front = self.fr_front_dist
+        left = self.fr_left_dist
+        right = self.fr_right_dist
+        target_linear = 0.0
+        target_angular = 0.0
+
+        if front < self.fr_emergency_stop_dist or (front < 0.21 and left < 0.23 and right < 0.23):
+            self.fr_state = 'EMERGENCY_STOP'
+            self.fr_linear_x = 0.0
+            self.fr_angular_z = 0.0
+            self.cmd_pub.publish(Twist())
+            if (now - self.fr_last_status_ts) >= 0.5:
+                self.fr_last_status_ts = now
+                self._publish_status('FREE_ROAM:EMERGENCY_STOP')
+            return
+
+        if self.fr_state == 'EMERGENCY_STOP':
+            if front >= self.fr_safe_distance:
+                self.fr_state = 'FORWARD'
+            else:
+                self.fr_state = 'TURNING'
+                self.fr_turn_direction = 1.0 if left >= right else -1.0
+                self.fr_turn_start_time = now
+
+        if self.fr_state in ('FORWARD', 'AVOID'):
+            if front < self.fr_stop_distance:
+                self.fr_state = 'REVERSE'
+                self.fr_turn_direction = 1.0 if left >= right else -1.0
+                self.fr_turn_start_time = now
+            elif front < self.fr_safe_distance:
+                self.fr_state = 'TURNING'
+                self.fr_turn_direction = 1.0 if left >= right else -1.0
+                self.fr_turn_start_time = now
+            elif front < self.fr_avoid_distance:
+                # 사전 감속 + 더 트인 쪽으로 연속 커브 회피 (멈칫거림 방지)
+                if self.fr_state != 'AVOID' or abs(left - right) > 0.12:
+                    self.fr_turn_direction = 1.0 if left >= right else -1.0
+                self.fr_state = 'AVOID'
+                ratio = (front - self.fr_safe_distance) / max(0.01, self.fr_avoid_distance - self.fr_safe_distance)
+                target_linear = 0.06 + 0.07 * max(0.0, min(1.0, ratio))
+                target_angular = self.fr_turn_direction * (0.35 + 0.25 * (1.0 - max(0.0, min(1.0, ratio))))
+            else:
+                self.fr_state = 'FORWARD'
+                target_linear = self.fr_target_linear_speed
+                # 측면 벽/가구에 0.38m 이내로 근접 시 반대쪽으로 살짝 밀어내기
+                if left < 0.38 and right > left + 0.08:
+                    target_angular = -0.25
+                elif right < 0.38 and left > right + 0.08:
+                    target_angular = 0.25
+                else:
+                    target_angular = 0.0
+        elif self.fr_state == 'TURNING':
+            if (now - self.fr_turn_start_time) >= self.fr_min_turn_time and front >= self.fr_clear_distance:
+                self.fr_state = 'FORWARD'
+                target_linear = self.fr_target_linear_speed
+                target_angular = 0.0
+            else:
+                target_linear = 0.0
+                target_angular = self.fr_turn_direction * self.fr_target_angular_speed
+        elif self.fr_state == 'REVERSE':
+            if front >= (self.fr_stop_distance + 0.08):
+                self.fr_state = 'TURNING'
+                self.fr_turn_start_time = now
+            else:
+                target_linear = -0.06
+                target_angular = self.fr_turn_direction * 0.30
+
+        diff_lin = target_linear - self.fr_linear_x
+        self.fr_linear_x += max(-self.fr_max_linear_accel, min(self.fr_max_linear_accel, diff_lin))
+        diff_ang = target_angular - self.fr_angular_z
+        self.fr_angular_z += max(-self.fr_max_angular_accel, min(self.fr_max_angular_accel, diff_ang))
+
+        twist = Twist()
+        twist.linear.x = self.fr_linear_x
+        twist.angular.z = self.fr_angular_z
+        self.cmd_pub.publish(twist)
+
+        if (now - self.fr_last_status_ts) >= 0.5:
+            self.fr_last_status_ts = now
+            self._publish_status(f'FREE_ROAM:{self.fr_state}')
+
     def _tick(self):
-        if not self.enabled or not self.waypoints or self.following_person:
+        if not self.enabled or self.drive_mode != 'WP' or not self.waypoints or self.following_person:
             return
         if self.waiting_goal_response or self.goal_handle is not None:
             return

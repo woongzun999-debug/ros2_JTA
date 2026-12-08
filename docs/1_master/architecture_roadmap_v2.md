@@ -1,19 +1,21 @@
 # 🗺️ ros2_JTA v2.0 아키텍처 전환 및 고도화 로드맵 (Future Roadmap)
 
-- **작성자**: `ROS2_JW` | **점검일**: 2026-11-23
+- **작성자**: `ROS2_JW` | **점검일**: 2026-12-08
 
 > **문서 개요**: 본 문서는 `ros2_JTA` (3-Tier 분산 자율주행 및 객체인식 로봇 시스템)의 차기 고도화 아키텍처(v2.0 Target), 주행 환경 특화 안전 설계, 네트워크 트래픽 다이어트 및 무인 자율 순찰 미션 시나리오를 정의하는 마스터 기획·설계 명세서입니다.
 
 ### 📋 문서 버전 관리 (Document Version Control)
-| 문서&nbsp;버전 | 개정&nbsp;일자 | 작성자 | 문서&nbsp;상태 | 변경 및 개정 내역 |
+| 문서 버전 | 개정 일자 | 작성자 | 문서 상태 | 변경 및 개정 내역 |
 | :---: | :---: | :---: | :---: | :--- |
-| `v1.0.0` | 26.11.10 | ROS2_JW | Approved | • v2.0 독립 순찰, 경사로 Keep-out Zone, 컴퓨터실 Thin Obstacle 회피 및 원클릭 SLAM 로드맵 제정 |
-| `v1.4.1` | 26.11.16 | ROS2_JW | Approved | • Phase 3(CycloneDDS Unicast Peer 전환 및 WebUI Nav2/SLAM 인터락 제어) 구현 완료 상태 반영 |
-| `v1.4.2` | 26.11.17 | ROS2_JW | Approved | • 다중 웨이포인트 순찰(`patrol_node`), WebUI 2D 맵(`/map`)<br>• AMCL 납치 복구(`recovery_alpha`) 및 `foxglove-bridge.service` 자동 기동 반영 |
-| `v1.4.3` | 26.11.17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + `(448, 336)` 리사이즈·`max_new_tokens=32`·25s 쿨다운) 반영 및 전체 문서 동기화 |
-| `v1.4.4` | 26.11.17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`nav2_params.yaml` Pi 5 경량 튜닝) 반영 |
-| `v1.4.5` | 26.11.18 | ROS2_JW | Approved | • OpenCR `11.0V` 5초 지속 시 지정 충전소 자동 복귀(Section 8) 차기 로드맵 등재 |
-| **`v1.4.9`** | 26.11.23 | **ROS2_JW** | **Approved** | • Section 8 OpenCR 저전압 자동 복귀(`9.0V < V <= 10.5V` 5초 지속 ➔ `dock`) 및 WebUI `🔌 현재 위치 충전소 지정` 구현 완료 반영 |
+| `v1.0.0` | 26-11-10 | ROS2_JW | Approved | • v2.0 독립 순찰, 경사로 Keep-out Zone, 컴퓨터실 Thin Obstacle 회피 및 원클릭 SLAM 로드맵 제정 |
+| `v1.4.1` | 26-11-16 | ROS2_JW | Approved | • Phase 3(CycloneDDS Unicast Peer 전환 및 WebUI Nav2/SLAM 인터락 제어) 구현 완료 상태 반영 |
+| `v1.4.2` | 26-11-17 | ROS2_JW | Approved | • 다중 웨이포인트 순찰(`patrol_node`), WebUI 2D 맵(`/map`), AMCL 납치 복구(`recovery_alpha`) 및 `foxglove-bridge.service` 자동 기동 반영 |
+| `v1.4.3` | 26-11-17 | ROS2_JW | Approved | • `vlm_service_node.py` Option A(이벤트 우선 + `(448, 336)` 리사이즈·`max_new_tokens=32`·25s 쿨다운) 반영 및 전체 문서 동기화 |
+| `v1.4.4` | 26-11-17 | ROS2_JW | Approved | • Nav2 로컬 컨트롤러 `MPPIController` 전환 (`nav2_params.yaml` Pi 5 경량 튜닝) 반영 |
+| `v1.4.5` | 26-11-18 | ROS2_JW | Approved | • OpenCR `11.0V` 5초 지속 시 지정 충전소 자동 복귀(Section 8) 차기 로드맵 등재 |
+| `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • Section 8 OpenCR 저전압 자동 복귀(`9.0V < V <= 10.5V` 5초 지속 ➔ `dock`) 및 WebUI `🔌 현재 위치 충전소 지정` 구현 완료 반영 |
+| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • Isaac Lab RL·ONNX 실기 검증 후 실환경 제약(+3cm 바닥 바퀴 사각지대·5Hz LiDAR 플리커)으로 Nav2 `MPPIController` 선회 확정 및 의자 다리 대응 Costmap/MPPI 튜닝 반영 |
+| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝, `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼 모드(`/scan`+`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 완료 |
 
 ---
 
@@ -107,7 +109,7 @@
   * 현장(새로운 방, 구조 변경)에서 엔지니어가 SSH 터미널 접속 없이 스마트폰/태블릿 Web UI(`:9999`) 원클릭만으로 "새 지도 작성(SLAM) ➔ 맵 저장 ➔ 자율주행(Nav2)"을 원스톱 수행하기 위한 운영체계.
 * **핵심 아키텍처 및 통신 최적화**:
   1. **CycloneDDS Unicast Peer (`rmw_cyclonedds_cpp`, `config/cyclonedds.xml`)**:
-     * 기존 FastDDS Discovery Server(SPOF) 및 APIPA 격리 문제를 제거하고 `<LAN_SUBNET>` 대역 고정 + 3-Tier(`127.0.0.1`, `<LAPTOP_IP>`, `<JETSON_IP>`, `<PI5_IP>`) 1:1 유니캐스트 피어링으로 안정화 완료.
+     * 기존 FastDDS Discovery Server(SPOF) 및 APIPA 격리 문제를 제거하고 `<LAN_SUBNET>` 대역 고정 + 3-Tier(`127.0.0.1`, `.11`, `.13`, `.18`) 1:1 유니캐스트 피어링으로 안정화 완료.
   2. **AMCL ↔ SLAM 상호 배타적 프로세스 제어 (`:9999` WebUI)**:
      * `map ➔ odom` TF 좌표계 충돌(Jittering) 방지를 위해 PIN 인증 기반 Nav2/SLAM 상호 인터락 제어 및 무비밀번호 즉시 정지(`nav2_stop`, `slam_stop`), `relocalize`(🎯 위치 찾기), `full_reset`(🔄 주행 전체 초기화) 탑재 완료.
   3. **매핑 조작 인터페이스 (하이브리드 조종 체계)**:

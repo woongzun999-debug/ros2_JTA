@@ -3,7 +3,7 @@
 
 - **문서 위치**: `docs/1_master/master_specification.md`
 - **통합 대상**: Jetson Orin Nano, Raspberry Pi 5 & OpenCR, 관제 노트북(Host PC) 3개 기기의 스펙 및 기능별 분석서 6종 완벽 통합
-- **점검일**: 2026-11-26
+- **점검일**: 2026-12-08
 
 ### 📋 문서 버전 관리 (Document Version Control)
 |       문서 버전        |   개정 일자    |     작성자     |       문서 상태       | 변경 및 개정 내역                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -24,7 +24,9 @@
 |      `v1.4.10`     | 26-11-24 |   ROS2_JW   |   Approved   | • Pi 5·Jetson 실기 스크립트/설정/마스크 1:1 백업 & `launch_yolo11n.sh` 동기화 배포, `speaker_node.py` `~/music/song` 랜덤 부팅곡+인트로 TTS 및 `dobingda.mp3` Edge-TTS 안내 음성 대체 |
 |      `v1.4.11`     | 26-11-24 |   ROS2_JW   |   Approved   | • Nav2 `local_costmap` `vision_obstacle_layer` 분리, `MPPI` `CostCritic: 4.0`/`PathAlign: 9.0`, `floor_obstacle_node` `beam_hold_sec=0.0`·`lateral_padding_m=0.03` 및 `process_specification.md` 신설 |
 |      `v1.4.12`     | 26-11-24 |   ROS2_JW   |   Approved   | • 3-Tier 안전 핫픽스(`stop.sh` CycloneDDS·`patrol_node` 우측 라이다/`goal_seq`/저전압·WebUI `/api/estop`·`run_robot_autostart.sh`), VLM Pure On-Demand·오프라인 `/tailwind.js`·실측 텔레메트리(`/pi5/system_state`·`/jetson/system_state`)·Nav2 `20Hz`/`base_footprint`·바닥감도 완화(`confirm=4f`, `raytrace 0.0`)·사람 카운트다운 HUD·`dobingda0.mp3 ➔ dobingda.mp3` 순차재생 반영 |
-|    **`v1.4.13`**   | 26-11-26 | **ROS2_JW** | **Approved** | • WebUI `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta_telegram_bot.py`, `jta-telegram-bot.service`, `/api/snapshot`) 반영 |
+|      `v1.4.13`     | 26-11-26 |   ROS2_JW   |   Approved   | • WebUI `/map` 좌표창 상단 바닥 장애물 실시간 감도 슬라이더(기본 `사용 안 함(OFF)`, `/api/floor/config` ↔ `/vision/floor_config`) 및 Pi 5 WebUI 브릿지 기반 독립 텔레그램 봇 데몬(`jta_telegram_bot.py`, `jta-telegram-bot.service`, `/api/snapshot`) 반영 |
+|      `v1.4.15`     | 26-12-07 |   ROS2_JW   |   Approved   | • Isaac Lab RL·ONNX 실기 검증 후 Nav2 `MPPIController` 선회 확정, 의자 다리·바닥 바퀴(+3cm) 대응 `nav2_params.yaml` MPPI/Costmap 튜닝(`robot_radius: 0.165`, `CostCritic: 5.5`) 및 WebUI `/map` 수동 클릭 이동(`/api/nav_xy`) 반영 |
+|    **`v1.4.16`**   | 26-12-08 | **ROS2_JW** | **Approved** | • Nav2 MPPI 3차 타이트 튜닝(`robot_radius: 0.145`, `temperature: 0.45`, `CostCritic: 3.8`), `patrol_node` 반응형 `FREE_ROAM`+`WP` 듀얼모드(`/vision/scan` 융합), WebUI 모드 토글·Teleop 인터락(`409`) 및 `auto_localizer` 시차/AMCL 수렴 개선 반영 |
 |      `v2.0.0`      |   (예정)   |   ROS2_JW   |   계획 (Planned)    | • 3cm 의자 다리 Sim2Real 회피 및 침입자 2.0m 추적 주행 |
 
 ---
@@ -169,8 +171,8 @@ flowchart TB
 - **표준 스트림 계약**: `640x480` 해상도, `15 FPS`, JPEG Quality `90`(`/camera/image_raw/compressed`)으로 송출하며, 비압축 `/camera/image_raw`는 구독자 존재 시에만 On-Demand 발행하여 CPU/열 부하를 억제합니다.
 
 ### 3.6 Nav2 자율주행 · 순찰 · 안전 가드레일 & 실측 전원 감시 (`jta_bringup`, `v1.4.7~v1.4.12`)
-- **Nav2 정밀 튜닝 (`nav2_params.yaml`)**: `MPPIController` (`vx_max: 0.16`, `vx_min: -0.10`, Critics 8종, `CostCritic: 4.0`, `PathAlignCritic: 9.0`), `local_costmap` Dual Layer 분리(`obstacle_layer` `/scan` + `vision_obstacle_layer` `/vision/scan` `combination_method: 1`, `obstacle 0.20~1.50m`, `raytrace 0.0~1.8m`, `inflation_radius: 0.25`, `cost_scaling_factor: 7.0`), `waypoint_follower.loop_rate: 20` 및 전 모듈 `robot_base_frame: base_footprint` 통일(Galactic 레거시 키 제거).
-- **자율 순찰·추종 & 안전 상태 머신 (`patrol_node.py`)**:
+- **Nav2 정밀 튜닝 (`nav2_params.yaml`)**: `MPPIController` (`vx_max: 0.16`, `vx_min: -0.10`, `wz_std: 0.5`, `temperature: 0.45`, Critics 8종, `CostCritic: 3.8`, `PathAlignCritic: 6.0`, `PathFollowCritic: 6.0`, `PathAngleCritic: 2.5`, `PreferForwardCritic: 4.2`), `local_costmap` Dual Layer 분리(`obstacle_layer` `/scan` + `vision_obstacle_layer` `/vision/scan` `combination_method: 1`, `obstacle 0.20~1.50m`, `raytrace 0.0~1.8m`, `robot_radius: 0.145`, `inflation_radius: 0.23`, `cost_scaling_factor: 8.0`), `global_costmap`(`robot_radius: 0.160`, `inflation_radius: 0.24`, `cost_scaling_factor: 8.0`), `amcl`(`sigma_hit: 0.18`, `max_particles: 3000`, `max_beams: 90`), `waypoint_follower.loop_rate: 20` 및 전 모듈 `robot_base_frame: base_footprint` 통일(Galactic 레거시 키 제거).
+- **자율 순찰·자유주행·추종 & 안전 상태 머신 (`patrol_node.py`)**: `WP`(웨이포인트 순환) + `FREE_ROAM`(20Hz 반응형 커브 회피·`/scan`+`/vision/scan` 융합) 듀얼 모드(`/patrol/set_drive_mode`, `/patrol/drive_mode`) 지원, `auto_localizer.py` 시차(parallax) 전진+AMCL 수렴(`cov_xy <= 0.06`, `cov_yaw <= 0.08`) 개선 포함.
   - 다중/선택/지정순찰(`custom_order`) 및 `/gesture/cmd` 수신 시 ArUco `ESTOP`(Goal 취소·정지·TTS) 및 `GOTO_WP`(등록 WP 1~10 단일 이동·도착 TTS) 실행.
   - `_scan_cb()`에 `math.atan2(math.sin(angle), math.cos(angle))` 정규화를 적용해 LDS-01 우측 전방(`335~359°`) 사각지대를 해소하고, `goal_seq`/`kind` 추적으로 `DOCK_RETURN`/`GOTO_WP` 경합 및 저전압·단일이동 중 사람 추종 오진입을 차단했습니다.
   - 사람 근접 `1.2m (bh >= 250px)` `3.0초` 연속 감지 확정 시 `30초` 비주얼 서보잉 추종(종료 시 `"추적을 종료합니다."` TTS + `/play/sound "stop"` 발행, 확정 시점 기준 `50초` 쿨다운).

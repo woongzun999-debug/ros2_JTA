@@ -1,7 +1,7 @@
 # 🧠 관제 노트북(Host PC) 기능별·역할별 기술 분석 보고서
 ### (3D Digital Twin, Docker GUI Offloading, Time-Sync Architecture & Future LLM Integration)
 
-- **점검일**: 2026-11-26
+- **점검일**: 2026-12-08
 - **문서 위치**: `docs/2_tiers/tier3_control_laptop/web_services.md`
 - **대상 기기**: 관제 노트북 (Local Host PC @ `<LAPTOP_IP>`)
 - **목적**: 3-Tier 로봇 분산 시스템의 HMI(인간-기계 인터페이스), 3D 디지털 트윈 관제기, 시뮬레이터로서의 엔지니어링 의도 및 문제 해결 경험을 면접 및 기술 문서로 체계화.
@@ -23,7 +23,9 @@
 | `v1.4.9` | 26-11-23 | ROS2_JW | Approved | • `<canvas>` 바닥장애물(`/vision/floor_obstacles`)·제스처/ArUco 진행 배지 오버레이, 👍 Nav2+자동순찰/✋ Nav2 종료 비동기 핸들러, `🔌 현재 위치 충전소 지정`(`set_dock`) 및 OpenCR `NO_CONNECT` 시 상단 `🔴 OpenCR OFF` 교정 반영 |
 | `v1.4.10` | 26-11-24 | ROS2_JW | Approved | • Pi 5 `:9999` `jta-web-monitor.service` & `inner_webui_launch.sh` 레포 1:1 백업 경로 링크 동기화 |
 | `v1.4.12` | 26-11-24 | ROS2_JW | Approved | • 원자적 비상정지(`POST /api/estop`), 로컬 `/tailwind.js`(398KB) 100% 오프라인화, `Condition` 이벤트 기반 MJPEG, `mtime` 캐싱, SLAM `tf2_ros` 폴백, `IS_WEB_MASTER` 게이트, `/api/yolo` 사람 카운트다운 HUD(`3s/30s/50s`), 실측 `/pi5/system_state`·`/jetson/system_state` 텔레메트리, Keepout `0.15m`·`turn_seq` 경합 방지 반영 |
-| **`v1.4.13`** | 26-11-26 | **ROS2_JW** | **Approved** | • `/map` 좌표 디스플레이 상단 바닥 장애물 실시간 감도 슬라이더(`0%` 사용 안 함 기본값, `POST /api/floor/config` ↔ `/vision/floor_config`), `yolo_overlay.js` OFF 시 오버레이 숨김 및 Pi 5 독립 텔레그램 봇 브릿지(`jta_telegram_bot.py`, `GET /api/snapshot`) 반영 |
+| `v1.4.13` | 26-11-26 | ROS2_JW | Approved | • `/map` 좌표 디스플레이 상단 바닥 장애물 실시간 감도 슬라이더(`0%` 사용 안 함 기본값, `POST /api/floor/config` ↔ `/vision/floor_config`), `yolo_overlay.js` OFF 시 오버레이 숨김 및 Pi 5 독립 텔레그램 봇 브릿지(`jta_telegram_bot.py`, `GET /api/snapshot`) 반영 |
+| `v1.4.15` | 26-12-07 | ROS2_JW | Approved | • `/map` 상단 `📍 수동 이동모드` 토글(`toggleManualClickNav`), 클릭-드래그 구분(`pointerup`), 시안색 목표 마커 및 `POST /api/nav_xy`(`/goal_pose` 발행 + `NavigateToPose` 연동) 실기 배포 반영 |
+| **`v1.4.16`** | 26-12-08 | **ROS2_JW** | **Approved** | • `/map` `[🎯 WP 순찰]`/`[🧭 자유 주행]` 원클릭 토글(`setDriveMode`), `POST /api/patrol` `drive_mode` 전환, `GET /api/map_state` `teleop_locked` 노출 및 자동주행 중 `POST /api/cmd_vel`·`/api/cmd_vel/turn` `409 Conflict` 인터락 실기 배포 반영 |
 | `v2.0.0` | (예정) | ROS2_JW | 계획 (Planned) | • 의자 다리 학습용 합성 이미지 생성 및 RTX 4070 VLM 오토 라벨링 수록 |
 
 ---
