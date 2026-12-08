@@ -37,9 +37,8 @@
 3. [[Tier 1] 센서 I/O 및 실시간 액추에이터 제어 허브 (Raspberry Pi 5 & OpenCR)](#3-tier-1-센서-io-및-실시간-액추에이터-제어-허브-raspberry-pi-5--opencr)
 4. [[Tier 2] 엣지 AI 연산 및 자율 판단 브레인 (Jetson Orin Nano)](#4-tier-2-엣지-ai-연산-및-자율-판단-브레인-jetson-orin-nano)
 5. [[Tier 3] 3D 디지털 트윈 관제 & HMI 허브 (관제 노트북 Host PC)](#5-tier-3-3d-디지털-트윈-관제--hmi-허브-관제-노트북-host-pc)
-6. [면접관 기술 질문 대비 실무 Q&A 6선 (Technical Interview Ready)](#6-면접관-기술-질문-대비-실무-qa-6선-technical-interview-ready)
-7. [원터치 기기별 기동 명령어 치트시트 (Cheatsheet)](#7-원터치-기기별-기동-명령어-치트시트-cheatsheet)
-8. [차세대 멀티모달 AI 자율주행 로드맵 (YOLO + VLM + LLM)](#8-차세대-멀티모달-ai-자율주행-로드맵-yolo--vlm--llm)
+6. [원터치 기기별 기동 명령어 치트시트 (Cheatsheet)](#6-원터치-기기별-기동-명령어-치트시트-cheatsheet)
+7. [아키텍처 구현 현황 및 차세대 로드맵 (v1.4.16 완료 vs v2.0 To-Be)](#7-아키텍처-구현-현황-및-차세대-로드맵-v1416-완료-vs-v20-to-be)
 
 ---
 
@@ -241,36 +240,7 @@ flowchart TB
 
 ---
 
-# 6. 면접관 기술 질문 대비 실무 Q&A 6선 (Technical Interview Ready)
-
-### Q1. "왜 단일 보드로 하지 않고 RPi5, Jetson, Laptop의 3-Tier 분산 시스템으로 분리했습니까?"
-> **답변 핵심**:
-> 1. **전력 및 하드웨어 한계 극복**: 모터 4개와 라이다를 구동하는 RPi5 온보드에서 딥러닝을 돌리면 5V 3A 피크 전력 초과로 배터리 OCP 보호회로가 트립되어 시스템이 셧다운됩니다.
-> 2. **하드웨어 특화 분산**: 마이크로초 단위 모터 제어는 MCU(OpenCR), 고연산 비전 인공지능(YOLO)은 Ampere GPU(Jetson), 대용량 3D 렌더링 및 사용자 인터페이스는 고성능 관제 PC(Laptop)로 분리하여 각 계층의 자원 효율을 극대화했습니다.
-
-### Q2. "로봇 주행 중 발생한 라즈베리파이 5의 전원 꺼짐 문제를 어떻게 진단하고 해결했나요?"
-> **답변 핵심**:
-> 단순 전원 부족이 아닌 모터 기동 전류와 Cortex-A76 4코어 풀클럭 연산이 중첩될 때 발생하는 3.0A 이상의 서지 전류가 원인이었습니다. (1) OpenCR 모터 전원을 11.1V 배터리로 완전 분리하고, (2) `/boot/firmware/config.txt`에서 CPU를 1.4GHz로 언더클럭하고 2개 코어를 오프라인 전환하여 피크 소비 전력을 40% 이상 절감함으로써 셧다운을 완벽히 차단했습니다.
-
-### Q3. "Wi-Fi 네트워크 환경에서 로봇 관제 및 영상 전송 지연을 어떻게 극복했습니까?"
-> **답변 핵심**:
-> Wi-Fi 공유기에서 유실되기 쉬운 멀티캐스트와 단일 장애점(SPOF)이던 Discovery Server를 제거하고, `config/cyclonedds.xml` (`rmw_cyclonedds_cpp`, `<LAN_SUBNET>` 대역 고정) 기반 3-Tier 1:1 UDP 유니캐스트 피어링을 구성했습니다. 또한 `640x480` JPEG(Q90, 15 FPS) 압축 스트림과 Zero-Lag 프레임 스킵 큐잉(`depth=1`, `if self.processing: return`)을 적용해 지연을 최소화했습니다.
-
-### Q4. "RViz2에서 10초 주기로 화면이 멈추거나 깜빡이던 현상의 원인과 해결책은 무엇이었나요?"
-> **답변 핵심**:
-> 관제 컨테이너 내부의 Gazebo가 발행하던 가상 시뮬레이션 시간(`/clock`)과 실로봇 센서의 현실 시간(Wall-clock Time)이 충돌하여 TF 변환 버퍼에서 시간 역전 오류가 발생한 것이 원인이었습니다. 실로봇 전용 런처(`ros2basic.sh`)를 구축하여 Gazebo를 제거하고 순수 현실 시간을 사용하도록 격리하여 해결했습니다.
-
-### Q5. "CSI 카메라의 Bayer RAW 포맷과 색 왜곡 문제는 어떻게 해결했습니까?"
-> **답변 핵심**:
-> RPi5의 RP1 칩셋과 IMX219 센서는 하드웨어 인코더 없이 Bayer RAW10(`pRAA`)만 출력하므로 일반 카메라 노드가 실패했습니다. 파이프라인에서 직접 OpenCV Demosaic 알고리즘을 구현하고, Bayer 센서의 Green 과다 현상을 보정하기 위해 화이트밸런스 게인(Red: 1.55, Blue: 1.25)을 수동 튜닝하여 자연스러운 색감을 복원했습니다.
-
-### Q6. "Docker 컨테이너 환경에서 ROS 2와 외장 GPU 하드웨어 가속을 어떻게 연결했습니까?"
-> **답변 핵심**:
-> 컨테이너 구동 시 `--net=host` 모드로 DDS 동적 포트 제약을 없애고, `--gpus all`과 `__NV_PRIME_RENDER_OFFLOAD=1` 환경변수를 전달하여 호스트의 외장 NVIDIA GPU 드라이버를 컨테이너 내부 OpenGL/CUDA로 패스스루하여 RViz2 3D 렌더링 60 FPS를 안정적으로 달성했습니다.
-
----
-
-# 7. 원터치 기기별 기동 명령어 치트시트 (Cheatsheet)
+# 6. 원터치 기기별 기동 명령어 치트시트 (Cheatsheet)
 
 ### 1) 🍓 Raspberry Pi 5 (`<PI5_IP>`) - 센서·Nav2·WebUI 기동
 ```bash
@@ -303,9 +273,9 @@ bash scripts/sync_to_robot.sh all
 
 ---
 
-# 8. 차세대 자율 순찰 & 멀티모달 음성·비전 로드맵 (v2.0 Target Architecture)
+# 7. 아키텍처 구현 현황 및 차세대 로드맵 (v1.4.16 완료 vs v2.0 To-Be)
 
-> **📌 아키텍처 구분**: 1~7장은 현재 구현 완료되어 동작 중인 베이스라인(`v1.4.12`) 명세이며, 본 8장은 **차기 단계로 확정된 24시간 독립 자율 순찰·트래픽 다이어트·양방향 음성 AI 통합 미래 계획(To-Be Roadmap)**입니다.
+> **📌 아키텍처 구분**: 1~6장은 현재 실기 검증을 마친 **`v1.4.16`** 기준 명세입니다. 기존 `v2.0` 기획 항목 중 대다수(독립 순찰·`FREE_ROAM`·Keep-out Zone·바닥장애물 융합·`10.5V` 복귀·Pi 5 WebUI 이전)는 이미 구현 완료되었으며, 아래는 **완료 항목과 순수 미구현 과제(`To-Be`)**를 구분한 정리입니다.
 
 ```mermaid
 flowchart LR
@@ -380,8 +350,12 @@ flowchart LR
   * Pi 5 벅 컨버터(5.2V 5A) 전원 업그레이드 및 언더볼티지 박멸 (`vcgencmd get_throttled: 0x0`).
   * OpenCR 모터 부팅 폭주 방지 가드레일 (토크 기본 OFF) 및 WebUI(:9999) 모터 토크 제어 연동.
   * 2D 점유 격자 지도 실측 획득 (`maps/my_map.yaml`, `my_map.pgm`) 및 Pi 5/노트북 Nav2 자율주행 패키지 구축.
-* **Phase 3 (`v2.0.0` - 최종 목표 진행 중)**:
-  * 20평 컴퓨터실 웨이포인트 4개 코스 무한 자율 순찰 + `person` 인체 감지 즉시 정지/경보 연동.
-  * 젯슨 Whisper STT + LLM/VLM + Piper TTS 및 로봇 USB 스피커·작업실 노트북 멀티룸 양방향 음성 인터콤 완성.
+* **Phase 3 (`v1.4.0` ~ `v1.4.16` - 구현·실차 검증 완료)**:
+  * CycloneDDS Unicast 전환, Pi 5 로컬 WebUI(`jta-web-monitor.service`)·원클릭 SLAM/Nav2/수동 클릭 이동(`/api/nav_xy`)·Teleop `409` 인터락 구축.
+  * `KeepoutFilter`/`SpeedFilter` 가상 가드레일, `WP` + 반응형 `FREE_ROAM` 듀얼 모드(`/scan`+`/vision/scan` 융합), 3초 사람 추종 + `dobingda`·Edge-TTS, ArUco/한손 제어(`/gesture/cmd`), `10.5V` `dock` 복귀 및 텔레그램 `/clip` 브릿지 완료.
+  * `MPPIController` 3차 타이트 튜닝 & `auto_localizer` 시차(parallax) AMCL 수렴 개선 완료.
+* **Phase 4 (`v2.0.0` - 잔여 향후 과제)**:
+  * OpenCR 6축 IMU 피치 기반 경사로 자동 감속(`Slow-down`) 제어.
+  * 젯슨 Whisper STT + 양방향 음성 인터콤 및 `chair_leg` 전용 파인튜닝 모델 연동.
 
 

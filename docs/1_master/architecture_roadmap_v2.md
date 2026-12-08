@@ -64,9 +64,9 @@
 ### 2.2 경사로(언덕) 낙상 위험 구간 방어
 * **위험 요소**: 컴퓨터실과 작업실 경계의 완만한 경사로 옆 단차(낭떠러지)는 2D LiDAR가 허공을 쏴서 빈 공간으로 오인하는 '음의 장애물' 구간임.
 * **3중 안전 방어 대책**:
-  1. 최초 SLAM 매핑 시 조이스틱 수동 조종(Teleop)으로 안전거리 확보.
-  2. 1층에서 스캔한 단차 측면 절대좌표를 기반으로 지도 위에 **`Nav2 Keep-out Zone` (가상 가드레일, 두께 10cm)**을 설정하여 경사로 정중앙 주행만 허용.
-  3. OpenCR 6축 IMU 피치(기울기) 각도를 실시간 감시하여 경사로 진입 시 자동 감속(Slow-down) 제어.
+  1. **[구현 완료]** 최초 SLAM 매핑 시 조이스틱/WebUI 수동 조종(Teleop)으로 안전거리 확보.
+  2. **[구현 완료 - `v1.4.5`]** 지도 위에 WebUI 위험구간 드래그로 **`Nav2 Keep-out Zone` / `Speed Zone`** 마스크 실시간 반영(`/keepout_filter_mask`, `/speed_filter_mask`).
+  3. **[향후 과제 - `v2.0`]** OpenCR 6축 IMU 피치(기울기) 각도를 실시간 감시하여 경사로 진입 시 자동 감속(Slow-down) 제어.
 
 ---
 
@@ -79,27 +79,22 @@
 
 ---
 
-## 4. 핵심 자율 순찰 미션 시나리오
+## 4. 핵심 자율 순찰 미션 시나리오 (`구현 완료` vs `향후 과제`)
 
-1. **20평 컴퓨터실 무한 자율 순찰**: Nav2 웨이포인트 4개 코스를 주기적으로 순회.
-2. **YOLO11 인체 감지(`person`) 경보**: 출입문/통로에서 사람 감지 시 즉시 정지 및 경보 토픽 발행.
-3. **실시간 양방향 음성 인터콤 & AI 접견 (멀티룸 동시 사운드)**:
-   * 젯슨 Piper TTS 음성이 로봇 USB 스피커(현장)와 작업실 노트북 스피커에서 동시에 출력.
-   * 작업실 노트북 마이크로 발화 시 로봇 현장 스피커로 즉시 송출되는 원격 인터콤 통화 지원.
+1. **[구현 완료 - `v1.4.2~v1.4.16`] 실내 무한 자율 순찰(`WP`) & 자유 주행(`FREE_ROAM`) 듀얼 모드**: `patrol_node.py`가 최단거리·지정순찰(`custom_order`) 또는 웨이포인트 없는 반응형 `FREE_ROAM`을 수행하며, WebUI(`:9999`) 및 `10.5V` `dock` 복귀 연동 완료.
+2. **[구현 완료 - `v1.4.7~v1.4.13`] YOLO11 인체 감지(`person`) 추종·음성·텔레그램 경보**: 탐지구역 내 `1.2m(250px)` 3초 확정 시 30초 비주얼 서보잉 추종 + `dobingda`·Edge-TTS 발화 및 `jta-telegram-bot.service` 스냅샷·`/clip` 녹화 알림 완료.
+3. **[향후 과제 - `v2.0`] 실시간 양방향 음성 인터콤 & Whisper STT**:
+   * 젯슨 Whisper STT 기반 현장 음성 명령 인식 및 로봇 USB 스피커 ↔ 작업실 노트북 마이크 간 멀티룸 양방향 인터콤 통화 지원.
 
 ---
 
-## 5. 컴퓨터실 실전 자율주행 특화: 의자/책상 다리(Thin Obstacle) 인식 & 회피 로드맵
+## 5. 컴퓨터실 실전 자율주행 특화: 의자/책상 다리(Thin Obstacle) 인식 & 회피 (`현황 및 로드맵`)
 
 * **환경 특성**: 20평 컴퓨터실 내 다수의 3cm 원통형 금속 의자 다리, 책상 사각 프레임, 바닥 전선 등 2D LiDAR 빔 누락 및 YOLO 기본 모델 사각지대 존재.
-* **3단계 추진 계획 (Sim2Real + VLM Auto-Labeling + Costmap Fusion)**:
-  1. **합성 데이터 & 무인 자동 라벨링 (Tier 3 노트북 RTX 활용)**:
-     * 현장 카메라 캡처 샘플(5~10장) 기반 다양한 각도, 조명, 반사, 굵기(1~5cm) 합성 이미지 생성 및 VLM(Qwen2-VL) 그라운딩을 통한 100% 무인 Bounding Box 라벨링(`.txt`).
-     * `chair_leg` 및 `desk_frame` 전용 클래스로 YOLO11s/m 고속 파인튜닝 후 Jetson 배포.
-  2. **LiDAR 3cm 빔 누락 보정 (Costmap Persistence & Inflation)**:
-     * 50cm 이내에서 단 1~2발이라도 스친 얇은 다리 레이저 포인트를 지도에 즉시 기억(Persistence)하고 지름 15~20cm 원형 위험구역(Inflation Radius)으로 확장하여 물리적 끼임 원천 방지.
-  3. **비전-라이다 융합 회피 (Vision-LiDAR Fusion Avoidance)**:
-     * Jetson YOLO의 다리 검출 방향과 라이다 단거리 스캔을 결합하여, 의자 밀집 지역 통과 시 부드러운 S자 자동 우회 기동 구현.
+* **추진 현황 (`1·2단계 기반 구축 완료` / `전용 파인튜닝 향후 과제`)**:
+  1. **[향후 과제 - `v2.0`] `chair_leg` 전용 합성 데이터 & 파인튜닝**: 현장 캡처 기반 `chair_leg`·`desk_frame` 전용 YOLO 모델 파인튜닝.
+  2. **[구현 완료 - `v1.4.15~v1.4.16`] Costmap Dual Layer · MPPI 3차 튜닝 & `FREE_ROAM` 2nd-min**: `local_costmap`(`robot_radius: 0.145`, `inflation_radius: 0.23`, `cost_scaling: 8.0`) + `MPPIController`(`CostCritic: 3.8`, `temperature: 0.45`) 튜닝과 `FREE_ROAM` 정면 `±35°` 2nd-min 감지로 얇은 다리 포착 강화 (Isaac Lab RL·ONNX 실증 후 MPPI 선회).
+  3. **[구현 완료 - `v1.4.9~v1.4.16`] 비전-라이다 이중 융합 회피**: Jetson `floor_obstacle_node.py`(`/vision/scan`, `15.04Hz`)와 Pi 5 `/scan`을 `local_costmap`(`vision_obstacle_layer`) 및 `patrol_node`(`FREE_ROAM`)에 실시간 융합 운용 중.
 
 ---
 
